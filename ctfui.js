@@ -8,7 +8,8 @@ const TRACKS = [
   { id: 'linux', n: 'خوادم لينكس', ic: '🐧', d: 'صلاحيات، ومستخدمون، وعمليات، وأنابيب' },
   { id: 'code', n: 'قراءة الكود', ic: '🧾', d: 'اقرأ منطق البرنامج واكشف سرّه' },
   { id: 'net', n: 'حزم الشبكة', ic: '📦', d: 'حلّل الحزم الملتقطة كالمحترفين' },
-  { id: 'case', n: 'القضايا الكبرى', ic: '🗂️', d: 'قصص تحقيق كاملة تجمع كل أدواتك' }
+  { id: 'case', n: 'القضايا الكبرى', ic: '🗂️', d: 'قصص تحقيق كاملة تجمع كل أدواتك' },
+  { id: 'isle', n: 'أعلام الجزر', ic: '🏝️', d: 'أعلام إضافية، يُفتح كل واحد بعد إتقان جزيرته أو وحدته' }
 ];
 const CTFTools = {
   ext(world = {}) {
@@ -72,7 +73,7 @@ const CTFTools = {
 const CTF = {
   t0: 0,
   trackOf(id) { return C.ctf.find(c => c.id === id); },
-  isOpen(ch) { const k = Kid.get(); const list = C.ctf.filter(c => c.track === ch.track); const i = list.indexOf(ch); return i === 0 || !!(k.C[list[i - 1].id] && k.C[list[i - 1].id].d); },
+  isOpen(ch) { const k = Kid.get(); if (ch.need) return !!(k.T[ch.need] && k.T[ch.need].p) || (Kid.pid() === 'kt' && !!Dev.get().testOpen); const list = C.ctf.filter(c => c.track === ch.track); const i = list.indexOf(ch); return i === 0 || !!(k.C[list[i - 1].id] && k.C[list[i - 1].id].d); },
   hub(D) {
     if (!D.stage2) { setTimeout(() => App.go('map')); return {}; }
     const k = Kid.get(); const pts = D.solved.reduce((s, id) => s + (CTF.trackOf(id) || { pts: 0 }).pts, 0);
@@ -80,9 +81,9 @@ const CTF = {
     h += '<div class="card" style="padding:10px 14px;font-size:.92em">🦅 <b>تذكير عُقاب:</b> كل هذه الأنظمة وهمية داخل التطبيق. ما تتعلّمه هنا لا يُجرَّب أبداً على موقع أو جهاز حقيقي.</div>';
     TRACKS.forEach(t => {
       const list = C.ctf.filter(c => c.track === t.id);
-      h += '<div class="ctf-track"><h2 style="margin:0">' + t.ic + ' ' + t.n + '</h2><p class="muted" style="margin:0 0 6px">' + t.d + '</p><div class="ctf-grid">' + list.map(c => { const s = k.C[c.id] && k.C[c.id].d; const o = CTF.isOpen(c); return '<a class="ctf-card ' + (s ? 'solved' : o ? '' : 'locked') + '" href="' + (o ? '#/ctfc/' + c.id : 'javascript:void 0') + '"><b>' + (s ? '✅ ' : o ? '🚩 ' : '🔒 ') + esc(c.title) + '</b><span class="pts">' + c.pts + ' نقطة</span></a>'; }).join('') + '</div></div>';
+      h += '<div class="ctf-track"><h2 style="margin:0">' + t.ic + ' ' + t.n + '</h2><p class="muted" style="margin:0 0 6px">' + t.d + '</p><div class="ctf-grid">' + list.map(c => { const s = k.C[c.id] && k.C[c.id].d; const o = CTF.isOpen(c); return '<a class="ctf-card ' + (s ? 'solved' : o ? '' : 'locked') + '" href="' + (o ? '#/ctfc/' + c.id : 'javascript:void 0') + '"><b>' + (s ? '✅ ' : o ? '🚩 ' : '🔒 ') + esc(c.title) + '</b><span class="pts">' + c.pts + ' نقطة</span>' + (c.need && !o ? '<small class="muted" style="display:block">بعد «' + esc((unitById(c.need) || {}).title || '') + '»</small>' : '') + '</a>'; }).join('') + '</div></div>';
     });
-    const all = D.solved.length >= C.ctf.length;
+    const all = D.coreDone >= D.core;
     h += '<a class="unit ' + (all ? 'cur' : 'locked') + '" href="' + (all ? '#/next' : 'javascript:void 0') + '"><div class="ic">🌍</div><div class="tx"><b>الخطوة التالية: ساحات التدريب الحقيقية</b><small>' + (all ? 'افتح لتعرف أين تكمل رحلتك' : '🔒 بعد التقاط كل الأعلام') + '</small></div></a>';
     return { html: h };
   },
@@ -107,7 +108,7 @@ const CTF = {
           const before = App.derive().xp;
           Kid.ctfDone(id, { h: CTF.shown, t: (Kid.get().C[id] || {}).t || 0, s: Math.round((now() - CTF.t0) / 1000) });
           const k2 = Kid.get(); const sol = C.ctf.filter(c => k2.C[c.id] && k2.C[c.id].d);
-          if (sol.length >= 8) Kid.medal('flags'); if (sol.length >= C.ctf.length) Kid.medal('flagmaster'); if (sol.filter(c => !k2.C[c.id].h).length >= 5) Kid.medal('nohint');
+          if (sol.length >= 8) Kid.medal('flags'); if (sol.filter(c => !c.bonus).length >= C.ctf.filter(c => !c.bonus).length) Kid.medal('flagmaster'); if (sol.filter(c => !k2.C[c.id].h).length >= 5) Kid.medal('nohint');
           const gain = App.derive().xp - before;
           $('input', f).disabled = true; $('button', f).disabled = true; const hb = $('#hb'); if (hb) hb.remove();
           Lesson.fb(true, 'التقطت العلم! 🚩 <bdi>+' + gain + ' XP</bdi>');
@@ -120,7 +121,7 @@ const CTF = {
     };
   },
   afterHtml(ch) {
-    const list = C.ctf.filter(c => c.track === ch.track); const nx = list[list.indexOf(ch) + 1];
+    const list = C.ctf.filter(c => c.track === ch.track); const nx = list.slice(list.indexOf(ch) + 1).find(x => CTF.isOpen(x));
     return '<div class="card"><h2 style="margin-top:0">🧩 كيف حُلّ التحدي؟</h2><p>' + md(ch.solution) + '</p></div><div class="defend"><h3 style="margin:0 0 4px">🛡️ كيف ندافع ضد هذا؟</h3>' + md(ch.defend) + '</div><div class="row">' + (nx ? '<a class="btn" href="#/ctfc/' + nx.id + '">التحدي التالي: ' + esc(nx.title) + '</a>' : '') + '<a class="btn sec" href="#/ctf">كل الأعلام</a></div>';
   },
   mountEnv(ch, el) {
@@ -134,7 +135,7 @@ const CTF = {
     });
   },
   next() {
-    const D = App.derive(); if (!(D.solved.length >= C.ctf.length) && !App.preview) { setTimeout(() => App.go('ctf')); return {}; }
+    const D = App.derive(); if (!(D.coreDone >= D.core) && !App.preview) { setTimeout(() => App.go('ctf')); return {}; }
     let h = '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/ctf">' + ic('back', 18) + 'الأعلام</a></div>';
     h += '<div class="hero">' + Art.eagle('happy', 6, true) + '<div class="bubble"><b>أنهيت عُقاب كله! 🏆</b><br>أنت الآن جاهز للساحات الحقيقية. هذه مواقع <b>قانونية وآمنة</b> صُنعت خصيصاً ليتدرّب فيها الناس على الاختراق، وكل ما فيها مسموح.</div></div>';
     h += '<div class="card"><h2 style="margin-top:0">1️⃣ أكاديمية CyLab للأمن (picoCTF سابقاً)</h2><p>من جامعة <b>كارنيغي ميلون</b> الأمريكية، وهي أشهر ساحة تدريب للطلاب في العالم. مجانية تماماً، وفيها مئات التحديات من نفس أنواع ما حللته هنا: <b>General Skills</b> (مهارات عامة) و <b>Cryptography</b> (تشفير) و <b>Web Exploitation</b> (ثغرات الويب) و <b>Forensics</b> (تحقيق).</p>' +

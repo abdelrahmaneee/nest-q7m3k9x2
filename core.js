@@ -66,8 +66,8 @@ const K_KID = 'oqab_kid', K_COACH = 'oqab_coach', K_DEV = 'oqab_dev', K_BAK = 'o
 const SCHEMA = 2;
 const PIDS = ['k1', 'k2', 'k3', 'k4'];
 
-function emptyKid() { return { v: SCHEMA, g: 0, name: '', nameU: 0, pledge: 0, L: {}, T: {}, C: {}, M: {}, G: {}, R: {}, D: {}, E: {}, W: {}, MR: {}, X: {}, HQ: {}, ER: {}, look: null }; }
-function emptyCoach() { return { v: SCHEMA, pin: null, U: {}, msgs: {}, wk: null, wkh: {}, ctfU: {}, goal: null, HA: {} }; }
+function emptyKid() { return { v: SCHEMA, g: 0, name: '', nameU: 0, pledge: 0, L: {}, T: {}, C: {}, M: {}, G: {}, R: {}, D: {}, E: {}, W: {}, MR: {}, X: {}, HQ: {}, ER: {}, F: {}, B: {}, look: null }; }
+function emptyCoach() { return { v: SCHEMA, pin: null, U: {}, msgs: {}, wk: null, wkh: {}, ctfU: {}, goal: null, HA: {}, vac: {} }; }
 function emptyProf() { return { v: SCHEMA, list: {} }; }
 
 /* migrations: never drop unknown fields */
@@ -117,6 +117,8 @@ function mergeKid(a, b) {
   o.D = mergeMap(a.D, b.D, (x, y) => mergeMap(x, y, (p, q) => ({ s: maxN(p.s, q.s), k: mergeMap(p.k, q.k, minD), rx: maxN(p.rx, q.rx), ty: maxN(p.ty, q.ty) })));
   o.W = mergeMap(a.W, b.W, (x, y) => ({ d: minD(x.d, y.d), ans: ((x.ans || '').length !== (y.ans || '').length ? ((x.ans || '').length > (y.ans || '').length ? x.ans : y.ans) : ((x.ans || '') >= (y.ans || '') ? x.ans : y.ans)) }));
   o.look = lww(a.look, b.look);
+  /* feathers earned (F) and spent (B): fixed ids, the first record wins, nothing is lost */
+  { const f1 = (x, y) => (x.t || 0) !== (y.t || 0) ? ((x.t || 0) < (y.t || 0) ? x : y) : (canon(x) > canon(y) ? x : y); o.F = mergeMap(a.F, b.F, f1); o.B = mergeMap(a.B, b.B, f1); }
   /* help requests: newest edit wins per request; keep the 40 newest */
   o.ER = mergeMap(a.ER, b.ER, lww); { const ids = Object.keys(o.ER); if (ids.length > 15) { ids.sort((p, q) => (o.ER[q].u || 0) - (o.ER[p].u || 0) || (p < q ? -1 : 1)); for (const id of ids.slice(15)) delete o.ER[id]; } }
   o.HQ = mergeMap(a.HQ, b.HQ, lww); { const ids = Object.keys(o.HQ); if (ids.length > 40) { ids.sort((p, q) => (o.HQ[q].t || 0) - (o.HQ[p].t || 0) || (p < q ? -1 : 1)); for (const id of ids.slice(40)) delete o.HQ[id]; } }
@@ -136,6 +138,7 @@ function mergeCoach(a, b) {
   o.wkh = Object.assign({}, b.wkh || {}, a.wkh || {});
   o.ctfU = mergeMap(a.ctfU, b.ctfU, lww);
   o.goal = lww(a.goal, b.goal);
+  o.vac = mergeMap(a.vac, b.vac, (x, y) => mergeMap(x, y, lww));
   o.HA = mergeMap(a.HA, b.HA, lww); { const ids = Object.keys(o.HA); if (ids.length > 120) { ids.sort((p, q) => (o.HA[q].u || 0) - (o.HA[p].u || 0) || (p < q ? -1 : 1)); for (const id of ids.slice(120)) delete o.HA[id]; } }
   return o;
 }
@@ -196,6 +199,11 @@ const Kid = (() => {
     seeTerm(id) { if (!live()) return; if (!s.G[id]) { s.G[id] = now(); clearTimeout(pushT); pushT = setTimeout(save, 400); } },
     setName(n) { s.name = n; s.nameU = now(); save(); },
     setLook(look) { s.look = Object.assign({}, s.look || {}, look, { u: now() }); save(); },
+    /* golden feathers */
+    give(id, n) { if (!live() || s.F[id]) return false; s.F[id] = { n, t: now() }; save(); return true; },
+    giveTo(to, id, n) { const k = of(to); if (k.F[id]) return; k.F[id] = { n, t: now() }; persist(to); Sync.schedule(); },
+    buy(id, p) { if (!live() || s.B[id] || Fly.bal(s) < p) return false; s.B[id] = { p, t: now() }; save(); return true; },
+    rx() { if (!live()) return; today().rx = (today().rx || 0) + 1; },
     pledge() { if (pid && !s.pledge) { s.pledge = now(); save(); } },
     tick(sec, lessonKey) { if (!live()) return; today().s += sec; if (lessonKey && s.L[lessonKey]) s.L[lessonKey].s = (s.L[lessonKey].s || 0) + sec; persist(pid); },
     task(name) { if (!live()) return false; const t = today(); if (t.k[name]) return false; t.k[name] = now(); save(); return true; },
@@ -217,7 +225,7 @@ const Kid = (() => {
       if (!live()) return; const r = s.R[qid] || { b: 0 };
       const IV = [1, 1, 3, 7, 14, 30, 60];
       const b = ok ? Math.min((r.b || 0) + 1, 6) : 1;
-      s.R[qid] = { b, due: addDays(dayKey(), ok ? IV[b] : 1), u: now() };
+      s.R[qid] = { b, due: addDays(dayKey(), ok ? IV[b] : 1), u: now() }; if (!ok) s.R[qid].w = 1; else if (r.w && b < 3) s.R[qid].w = r.w;
       if (ok) today().rx = (today().rx || 0) + 1;
     },
     addCard(qid, ok) { if (!live()) return; if (!s.R[qid]) s.R[qid] = { b: ok ? 1 : 0, due: addDays(dayKey(), 1), u: now() }; },
@@ -268,6 +276,8 @@ const Sync = (() => {
   const status = () => { if (!Dev.get().fam) return 'local'; if (!api) return state === 'fail' ? 'fail' : 'wait'; return state; };
   const local = name => name === 'coach' ? Coach.get() : name === 'p' ? Prof.get() : Kid.of(name);
   const paint = () => App.paintSync && App.paintSync();
+  /* a device still on the previous version cannot merge these new fields; when they are the only difference, answer slowly so two devices never write back and forth */
+  const lite = x => { const o = Object.assign({}, x); delete o.F; delete o.B; delete o.vac; return o; };
   function attach(m) { api = m; state = 'wait'; start(); }
   function fail() { state = 'fail'; paint(); }
   function onDoc(name, val) {
@@ -275,7 +285,7 @@ const Sync = (() => {
     let ch = false;
     if (val) { if (name === 'coach') ch = Coach.mergeIn(val); else if (name === 'p') ch = Prof.mergeIn(val); else ch = Kid.mergeInto(name, val); }
     if (ch) App.refresh();
-    if (!val || !same(local(name), val)) schedule();
+    if (!val || !same(local(name), val)) schedule(val && same(lite(local(name)), lite(val)) ? 60000 : 0);
     if (name === 'p') watchKids();
     state = 'on'; paint();
   }
@@ -289,7 +299,7 @@ const Sync = (() => {
     if (!window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey) { fail(); return; } // no cloud configured: device-only mode
     try { await api.init(window.FIREBASE_CONFIG); sub('coach'); sub('p'); watchKids(); } catch (e) { fail(); }
   }
-  function schedule() { if (!api || !Dev.get().fam || App.preview) return; clearTimeout(t); t = setTimeout(push, 2500); }
+  function schedule(slow) { slow = typeof slow === 'number' ? slow : 0; if (!api || !Dev.get().fam || App.preview) return; if (slow > 0 && t) return; clearTimeout(t); t = setTimeout(() => { t = 0; push(); }, slow > 0 ? slow : 2500); }
   async function push() {
     if (!api || busy) { again = true; return; }
     busy = true; const fam = Dev.get().fam;
@@ -326,6 +336,8 @@ const Snd = (() => {
     win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'triangle', .1, i * .12)); },
     fanfare() { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i === 6 ? .6 : .18, 'triangle', .11, i * .13)); },
     key() { tone(1200 + Math.random() * 300, .03, 'square', .015); },
+    coin() { tone(988, .09, 'triangle', .1); tone(1319, .28, 'triangle', .1, .08); },
+    combo(n) { [523, 659, 784, 988, 1175].slice(0, Math.min(5, n)).forEach((f, i) => tone(f, .12, 'triangle', .09, i * .06)); },
     whoosh() { tone(300, .3, 'sawtooth', .03); tone(600, .3, 'sawtooth', .02, .05); }
   };
 })();

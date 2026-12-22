@@ -5,7 +5,7 @@ const RANKS = [
   { n: 'مستكشف رقمي', x: 0 }, { n: 'متدرّب أمني', x: 300 }, { n: 'حارس الشبكة', x: 900 }, { n: 'محلّل أمني', x: 1800 },
   { n: 'صائد الثغرات', x: 3000 }, { n: 'هاكر أخلاقي', x: 4500 }, { n: 'خبير أمن سيبراني', x: 6500 }
 ];
-const DOMAINS = { pc: ['الحاسوب', '#2F6BD8'], safe: ['الأمان الشخصي', '#14A37F'], term: ['الطرفية', '#334155'], py: ['البرمجة', '#9B6BFF'], net: ['الشبكات', '#0EA5E9'], web: ['الويب', '#F97316'], cry: ['التشفير', '#C27C00'], mind: ['التفكير الأمني', '#E04B4B'], for: ['التحقيق الرقمي', '#0F766E'], ctf: ['التحديات', '#16A34A'], algo: ['الخوارزميات', '#7C3AED'], linux: ['لينكس', '#475569'], db: ['قواعد البيانات', '#0891B2'], mal: ['البرمجيات الخبيثة', '#BE123C'], js: ['JavaScript', '#CA8A04'], team: ['المنافسة', '#DB2777'], gen: ['المثابرة', '#64748B'] };
+const DOMAINS = { pc: ['الحاسوب', '#2F6BD8'], safe: ['الأمان الشخصي', '#14A37F'], term: ['الطرفية', '#334155'], py: ['البرمجة', '#9B6BFF'], net: ['الشبكات', '#0EA5E9'], web: ['الويب', '#F97316'], cry: ['التشفير', '#C27C00'], mind: ['التفكير الأمني', '#E04B4B'], for: ['التحقيق الرقمي', '#0F766E'], ctf: ['التحديات', '#16A34A'], algo: ['الخوارزميات', '#7C3AED'], linux: ['لينكس', '#475569'], db: ['قواعد البيانات', '#0891B2'], mal: ['البرمجيات الخبيثة', '#BE123C'], js: ['JavaScript', '#CA8A04'], team: ['المنافسة', '#DB2777'], fly: ['الطيران', '#0284C7'], mob: ['أمن الهاتف', '#0D9488'], ai: ['الذكاء الاصطناعي', '#9333EA'], math: ['رياضيات الأسرار', '#B45309'], soc: ['مركز الدفاع', '#1D4ED8'], gen: ['المثابرة', '#64748B'] };
 const MEDALS = {
   binary: { n: 'لغة الآلة', ic: '🔢', d: 'pc', how: 'اكتب اسمك بالثنائي' },
   pcparts: { n: 'مهندس العتاد', ic: '🧩', d: 'pc', how: 'رتّب أجزاء الحاسوب كلها' },
@@ -23,7 +23,7 @@ const MEDALS = {
   hash: { n: 'سيد الـHash', ic: '🧬', d: 'cry', how: 'اكتشف قوة البصمة' },
   keys: { n: 'حارس المفاتيح', ic: '🗝️', d: 'cry', how: 'أرسل رسالة بالمفتاح العام' },
   eagleeye: { n: 'عين العُقاب', ic: '🦅', d: 'mind', how: 'اكتشف كل نقاط الضعف في البيت' },
-  detective: { n: 'محقّق رقمي', ic: '🕵️', d: 'for', how: 'احلّ قضية الخادم المخترَق' },
+  detective: { n: 'محقّق رقمي', ic: '🕵️', d: 'for', how: 'حُلّ قضية الخادم المخترَق' },
   grepper: { n: 'صيّاد الكلمات', ic: '🔦', d: 'term', how: 'ابحث بـ grep و find' },
   bugfix: { n: 'صيّاد الحشرات', ic: '🐛', d: 'py', how: 'أصلح 3 أخطاء برمجية' },
   counter: { n: 'عدّاد الهجمات', ic: '🧮', d: 'py', how: 'اصنع أداة تعدّ محاولات الهجوم' },
@@ -57,7 +57,7 @@ const MEDALS = {
   backup: { n: 'بطل النسخ الاحتياطي', ic: '💾', d: 'mal', how: 'اهزم برنامج الفدية' },
   jsfirst: { n: 'أول سكربت', ic: '⚡', d: 'js', how: 'شغّل أول كود JavaScript' },
   xss: { n: 'كاشف الحقن', ic: '💉', d: 'js', how: 'اكتشف ثغرة حقن السكربت' },
-  xor: { n: 'ساحر XOR', ic: '🔀', d: 'cry', how: 'شفّر وفكّ بـ XOR' },
+  xor: { n: 'خبير XOR', ic: '🔀', d: 'cry', how: 'شفّر وفكّ بـ XOR' },
   signer: { n: 'صاحب التوقيع', ic: '✍️', d: 'cry', how: 'وقّع رسالة وتحقّق منها' },
   lessons25: { n: 'تلميذ مجتهد', ic: '📗', d: 'gen', how: 'أنهِ 25 درساً' },
   lessons50: { n: 'باحث لا يتوقف', ic: '📘', d: 'gen', how: 'أنهِ 50 درساً' },
@@ -70,7 +70,7 @@ const MEDALS = {
   typer40: { n: 'إعصار الكيبورد', ic: '🌪️', d: 'gen', how: 'اكتب 40 كلمة في الدقيقة' },
   weekly5: { n: 'صائد التحديات', ic: '🏹', d: 'gen', how: 'أجب عن 5 تحديات أسبوعية' },
   crowns3: { n: 'الملك المتوّج', ic: '🤴', d: 'team', how: 'كن بطل الأسبوع 3 مرات' },
-  win2: { n: 'لا يُوقف', ic: '🚀', d: 'team', how: 'افز بأسبوعين متتاليين' },
+  win2: { n: 'لا يُوقف', ic: '🚀', d: 'team', how: 'فُز بأسبوعين متتاليين' },
   goals5: { n: 'روح الفريق', ic: '🤝', d: 'team', how: 'حقّقوا الهدف المشترك 5 مرات' },
   tr_recon: { n: 'عين السماء', ic: '🔭', d: 'ctf', how: 'أنهِ مسار الاستطلاع' },
   tr_web: { n: 'فارس الويب', ic: '🌐', d: 'ctf', how: 'أنهِ مسار ثغرات الويب' },
@@ -79,14 +79,28 @@ const MEDALS = {
   tr_linux: { n: 'سيد الخوادم', ic: '🐧', d: 'ctf', how: 'أنهِ مسار لينكس' },
   tr_code: { n: 'قارئ الكود', ic: '🧾', d: 'ctf', how: 'أنهِ مسار قراءة الكود' },
   tr_net: { n: 'متتبّع الحزم', ic: '📦', d: 'ctf', how: 'أنهِ مسار حزم الشبكة' },
-  tr_case: { n: 'محقّق القضايا الكبرى', ic: '🗂️', d: 'ctf', how: 'احلّ كل القضايا' }
+  tr_case: { n: 'محقّق القضايا الكبرى', ic: '🗂️', d: 'ctf', how: 'حُلّ كل القضايا' },
+  tr_isle: { n: 'مكتشف الجزر', ic: '🏝️', d: 'ctf', how: 'أنهِ أعلام الجزر' },
+  peak: { n: 'ساكن القمّة', ic: '🌟', d: 'fly', how: 'صِل إلى القمّة الذهبية' },
+  comeback: { n: 'العائد بقوة', ic: '🛟', d: 'fly', how: 'أكمل مهمة إنقاذ' },
+  perfect10: { n: 'عين لا تخطئ', ic: '🎯', d: 'fly', how: '10 دروس بلا أي خطأ' },
+  quests30: { n: 'صقر المهام', ic: '🪶', d: 'fly', how: 'أنجز 30 مهمة صقور' },
+  boss4: { n: 'قاهر الخصوم', ic: '👾', d: 'team', how: 'اهزم 4 خصوم أسبوعيين' },
+  duel5: { n: 'فارس المبارزات', ic: '⚔️', d: 'team', how: 'خُض 5 مبارزات' },
+  teacher: { n: 'المعلّم', ic: '🧑‍🏫', d: 'team', how: 'علّم أخاك درساً، ويمنحها لك أخوك الكبير' },
+  phone: { n: 'حارس الهاتف', ic: '📱', d: 'mob', how: 'راجع أذونات كل التطبيقات' },
+  aicheck: { n: 'مدرّب الآلة', ic: '🤖', d: 'ai', how: 'درّب كاشف رسائل مزعجة' },
+  mixer: { n: 'خالط الأسرار', ic: '🎨', d: 'math', how: 'اصنع سرّاً مشتركاً بالألوان' },
+  socan: { n: 'محلّل المناوبة', ic: '🖲️', d: 'soc', how: 'افرز كل تنبيهات المناوبة' },
+  reporter: { n: 'كاتب التقارير', ic: '📑', d: 'soc', how: 'أنهِ اختبار اختراق كاملاً بتقريره' }
 };
 /* titles shown under the player's name (chosen in the wardrobe) */
 const TITLES = [
   ['t0', 'مستكشف صغير', null], ['t1', 'سيد الطرفية', { medal: 'term' }], ['t2', 'المبرمج الصغير', { medal: 'funcs' }], ['t3', 'كاسر الشيفرات', { medal: 'caesar' }],
   ['t4', 'حارس الشبكة', { medal: 'ports' }], ['t5', 'المحقّق الرقمي', { medal: 'detective' }], ['t6', 'سيد لينكس', { medal: 'root' }], ['t7', 'خبير البيانات', { medal: 'sql' }],
   ['t8', 'صائد الديدان', { medal: 'antivirus' }], ['t9', 'جامع النجوم', { medal: 'stars5' }], ['t10', 'صائد الأعلام', { medal: 'flags' }], ['t11', 'الملك المتوّج', { medal: 'crowns3' }],
-  ['t12', 'الموسوعة', { medal: 'lessons100' }], ['t13', 'أسطورة عُقاب', { medal: 'flagmaster' }], ['t14', 'صانع المواقع', { medal: 'webmaster' }]
+  ['t12', 'الموسوعة', { medal: 'lessons100' }], ['t13', 'أسطورة عُقاب', { medal: 'flagmaster' }], ['t14', 'صانع المواقع', { medal: 'webmaster' }],
+  ['t15', 'ساكن القمّة', { medal: 'peak' }], ['t16', 'المعلّم', { medal: 'teacher' }], ['t17', 'محلّل المناوبة', { medal: 'socan' }]
 ];
 
 const App = {
@@ -137,7 +151,7 @@ const App = {
     if (Math.random() < .2) Sync.schedule();
   },
   refresh() { if (['lesson', 'test', 'ctfc', 'review', 'typing', 'newplayer'].includes(App.route[0])) { App.paintTop(); return; } App.render(); },
-  onKid() { Help.watch(); if (App.route[0] === 'coach' && CoachUI.open && CoachUI.tab === 'help' && !$('.modal') && !(document.activeElement && document.activeElement.matches('input,textarea'))) App.render(); App.paintTop(); clearTimeout(App.amT); App.amT = setTimeout(App.autoMedals, 300); App.checkCele(); },
+  onKid() { Help.watch(); if (App.route[0] === 'coach' && CoachUI.open && CoachUI.tab === 'help' && !$('.modal') && !(document.activeElement && document.activeElement.matches('input,textarea'))) App.render(); App.paintTop(); clearTimeout(App.amT); App.amT = setTimeout(() => { App.autoMedals(); Fly.settle(); }, 300); App.checkCele(); },
   onCoach() { App.applyStage(); App.checkMsgs(); Help.watch(); },
 
   /* ---------- derived ---------- */
@@ -189,21 +203,20 @@ const App = {
     let xp = it.reduce((a, b) => a + b[1], 0) + (lg && lg.bonus[pid] || 0);
     const ws = App.weekStart(); const week = it.filter(x => x[0] >= ws).reduce((a, b) => a + b[1], 0);
     const lessonsDone = {}; for (const key in k.L) if (k.L[key].d) lessonsDone[key] = 1;
-    let streak = 0; const today = dayKey();
-    let cur = active[today] ? today : addDays(today, -1);
-    while (active[cur]) { streak++; cur = addDays(cur, -1); }
+    const fly = pid ? Fly.state(pid) : null; const streak = fly ? fly.streak : 0;
     let rank = 0; RANKS.forEach((r, i) => { if (xp >= r.x) rank = i; });
     const st = {}; const testAll = pid === 'kt' && Dev.get().testOpen;
     const passedOf = (u) => u.project ? !!(k.X['p_' + u.id] || (u.id === 'final' && k.X.final)) : !!(k.T[u.id] && k.T[u.id].p);
     units.forEach((u, i) => {
-      const prev = units[i - 1];
+      /* side islands open after their own parent unit and never block the main road */
+      const prev = u.side ? unitById(u.after) : units.slice(0, i).reverse().find(x => !x.side);
       const ld = u.lessons.filter(l => k.L[u.id + '.' + l.id] && k.L[u.id + '.' + l.id].d).length;
       const started = ld > 0 || !!k.T[u.id];
       let open = i === 0 || passedOf(prev) || started || testAll;
       const ov = Coach.unit(pid, u.id);
       if (ov === 'open') open = true; if (ov === 'lock') open = false;
       const best = (k.T[u.id] && k.T[u.id].b) || 0;
-      st[u.id] = { open, ld, total: u.lessons.length, passed: passedOf(u), best, stars: u.project ? 0 : best >= 100 ? 3 : best >= 90 ? 2 : best >= 80 ? 1 : 0, ov, project: !!u.project };
+      st[u.id] = { open, ld, total: u.lessons.length, passed: passedOf(u), side: !!u.side, best, stars: u.project ? 0 : best >= 100 ? 3 : best >= 90 ? 2 : best >= 80 ? 1 : 0, ov, project: !!u.project };
     });
     let stage2 = passedOf(units.find(u => u.id === 'final2') || units[units.length - 1]) || testAll;
     const cu = Coach.stage2(pid); if (cu === 'open') stage2 = true; if (cu === 'lock') stage2 = false;
@@ -216,7 +229,7 @@ const App = {
       if (u.project) { if (k.X['p_' + u.id]) np += 200; } else if (k.T[u.id] && k.T[u.id].p) np += 100 + Math.max(0, (k.T[u.id].b || 0) - 80) * 2;
     });
     for (const id in k.C) if (k.C[id].d) { const ch = C.ctf.find(x => x.id === id); if (ch) np += Math.max(Math.round(ch.pts / 2), ch.pts - 15 * (k.C[id].h || 0)); }
-    return { xp, week, rank, streak, active, st, stage2, solved, lessonsDone, crowns, king, np };
+    return { xp, week, rank, streak, active, st, stage2, solved, lessonsDone, crowns, king, np, fly, core: C.ctf.filter(c => !c.bonus).length, coreDone: solved.filter(id => !(C.ctf.find(c => c.id === id) || {}).bonus).length };
   },
   pname(pid) { return pid === 'kt' ? 'المختبِر 🧪' : pid === 'demo' ? 'لاعب جديد' : ((Prof.one(pid) || {}).name || ''); },
   titleOf(k) { const t = TITLES.find(x => x[0] === ((k && k.look && k.look.title) || 't0')); const ok = t && (!t[2] || (k.M && k.M[t[2].medal])); return ok ? t[1] : TITLES[0][1]; },
@@ -233,6 +246,9 @@ const App = {
       if (D.streak >= 7) give('streak7'); if (D.streak >= 14) give('streak14'); if (D.streak >= 30) give('streak30');
       if (Object.keys(k.W).length >= 5) give('weekly5');
       if (D.crowns >= 3) give('crowns3');
+      if (D.fly) { if (D.fly.peak >= 80) give('peak'); if (D.fly.back > 0) give('comeback'); }
+      const fk = Object.keys(k.F || {}); const cn = p => fk.filter(x => x.startsWith(p)).length;
+      if (cn('pf.') >= 10) give('perfect10'); if (cn('q.') >= 30) give('quests30'); if (cn('b.') >= 4) give('boss4'); if (cn('du.') >= 5) give('duel5');
       const pid = Kid.pid();
       if (Prof.comp().length > 1 && Prof.comp().some(x => x.id === pid)) {
         const lg = App.league(); let goals = 0, run = 0, best = 0;
@@ -246,7 +262,7 @@ const App = {
   /* the player's chosen look (with safe defaults) */
   lookOf(k, night) {
     const L = (k && k.look) || {}; const s = night ? 's2' : 's1'; const cat = Art.LOOKS[s]; const v = L[s] || {};
-    return { cos: cat.cos.some(c => c[0] === v.cos) ? v.cos : cat.cos[0][0], col: cat.col.includes(v.col) ? v.col : cat.col[0], th: cat.th.some(t => t[0] === v.th) ? v.th : cat.th[0][0] };
+    return { cos: cat.cos.some(c => c[0] === v.cos) ? v.cos : cat.cos[0][0], col: cat.col.includes(v.col) ? v.col : cat.col[0], th: cat.th.some(t => t[0] === v.th) ? v.th : cat.th[0][0], acc: Art.ACC[L.acc] && Fly.owns(k, L.acc) ? L.acc : 'none' };
   },
   look(night) { if (night == null) night = document.documentElement.dataset.stage === '2'; return App.lookOf(Kid.get(), night); },
   lookOpen(req, D) {
@@ -301,9 +317,9 @@ const App = {
     if (r[0] === 'who' && Kid.pid() && Kid.get().pledge && !App.preview) { Kid.use(null); }
     App.route = r;
     const D = App.applyStage();
-    const views = { night: Views.night, who: Views.who, newplayer: Views.newplayer, map: Views.map, unit: Views.unit, lesson: Views.lesson, test: Views.test, today: Views.today, review: Views.review, typing: Views.typing, glossary: Views.glossary, me: Views.me, look: Views.look, league: Views.league, coach: CoachUI.view, coachsetup: CoachUI.setup, ctf: Views.ctf, ctfc: Views.ctfc, next: Views.next, weekly: Views.weekly };
+    const views = { night: Views.night, who: Views.who, newplayer: Views.newplayer, map: Views.map, unit: Views.unit, lesson: Views.lesson, test: Views.test, today: Views.today, review: Views.review, typing: Views.typing, glossary: Views.glossary, me: Views.me, look: Views.look, league: Views.league, coach: CoachUI.view, coachsetup: CoachUI.setup, ctf: Views.ctf, ctfc: Views.ctfc, next: Views.next, weekly: Views.weekly, fly: Fly.page, cards: Fly.cards, mistakes: Fly.mistakes, duel: Fly.duel };
     const v = views[r[0]] || Views.map;
-    const app = $('#app');
+    const app = $('#app'); document.body.dataset.r = r[0];
     const out = v(r, D) || {};
     const showTop = !['who', 'newplayer', 'lesson', 'test', 'review', 'typing', 'coachsetup'].includes(r[0]) && Kid.pid();
     const pv = App.preview && r[0] !== 'coach' && r[0] !== 'coachsetup';
@@ -313,19 +329,21 @@ const App = {
     if (out.mount) out.mount();
     App.paintSync();
     Help.dock(); Help.paint();
-    setTimeout(() => { App.checkCele(); App.checkMsgs(); Help.checkReplies(); }, 400);
+    setTimeout(() => { App.checkCele(); App.checkMsgs(); Help.checkReplies(); Fly.welcome(); }, 400);
+    if (!App.preview) setTimeout(Fly.settle, 700);
   },
   topHtml(D) {
     const night = document.documentElement.dataset.stage === '2';
     const p = Prof.one(Kid.pid()) || {};
-    return '<header class="top"><a class="brand" href="#/map">' + Art.logo(night) + '<span>' + (night ? 'عُقاب 🌙' : 'عُقاب') + '</span></a><span class="sp"></span>' +
+    return '<header class="top"><a class="brand" href="#/map">' + Art.logo(night) + '<span>' + 'عُقاب' + '</span></a><span class="sp"></span>' +
       '<span class="chip" title="سلسلة الأيام">' + ic('fire', 18) + '<span id="t-streak">' + D.streak + '</span></span>' +
-      '<span class="chip" title="نقاط الخبرة">' + ic('star', 18) + '<span id="t-xp">' + D.xp + '</span></span>' +
-      '<button class="me-chip" data-act="switch" title="تبديل اللاعب">' + Art.eagle('happy', D.rank, night) + esc(App.pname(Kid.pid())) + (D.king ? ' <span class="crown">👑</span>' : '') + '</button></header>' +
+      '<span class="chip c-xp" title="نقاط الخبرة">' + ic('star', 18) + '<span id="t-xp">' + D.xp + '</span></span>' +
+      '<a class="chip c-fe" href="#/look" title="ريشات ذهبية">' + Art.plumeIcon(18) + '<span id="t-fe">' + Fly.bal(Kid.get()) + '</span></a>' +
+      '<button class="me-chip" data-act="switch" title="تبديل اللاعب">' + Art.eagle('idle', D.rank, night, null, { head: 1 }) + '<span class="nm">' + esc(App.pname(Kid.pid())) + '</span>' + (D.king ? ' <span class="crown">👑</span>' : '') + '</button></header>' +
       (Kid.pid() === 'kt' && !App.preview ? '<div class="card" style="background:var(--warn-bg);padding:8px 12px;margin:4px 0;font-size:.9em">🧪 <b>حساب الاختبار:</b> محفوظ على هذا الجهاز فقط، ولا يدخل في المنافسة. <span class="row" style="display:inline-flex;gap:6px;margin-top:4px"><button class="btn sm sec" data-act="t-open">' + (Dev.get().testOpen ? '🔒 أعد القفل الطبيعي' : '🔓 افتح كل شيء') + '</button><button class="btn sm sec" data-act="t-reset">↺ ابدأ من الصفر</button></span></div>' : '') +
       '<div class="sync" id="sync"></div>';
   },
-  paintTop() { const D = App.derive(); const a = $('#t-xp'), b = $('#t-streak'); if (a) a.textContent = D.xp; if (b) b.textContent = D.streak; },
+  paintTop() { const D = App.derive(); const a = $('#t-xp'), b = $('#t-streak'); if (a) a.textContent = D.xp; if (b) b.textContent = D.streak; const f = $('#t-fe'); if (f) f.textContent = Fly.bal(Kid.get()); },
   paintSync() {
     const el = $('#sync'); if (!el) return; const s = Sync.status();
     const txt = { local: 'محفوظ على هذا الجهاز', wait: 'جارٍ الاتصال...', on: 'متصل ومحفوظ', fail: 'محفوظ على هذا الجهاز (بلا اتصال)' }[s];
@@ -333,13 +351,13 @@ const App = {
   },
   paintTabs(cur) {
     const t = $('#tabs'); const hide = ['who', 'newplayer', 'lesson', 'test', 'review', 'typing', 'coachsetup'].includes(cur) || !Kid.pid();
-    t.classList.toggle('hide', hide); if (hide) return;
+    t.classList.toggle('hide', hide); document.body.classList.toggle('rail', !hide); if (hide) return;
     const D = App.derive();
     const items = [['map', 'map', 'الرحلة'], ['today', 'sun', 'اليوم']];
     if (D.stage2) items.push(['ctf', 'flag', 'الأعلام']);
-    if (Prof.comp().length > 1) items.push(['league', 'star', 'الأبطال']);
+    if (Prof.comp().length > 1) items.push(['league', 'cup', 'الأبطال']);
     items.push(['me', 'hat', 'ملفي'], ['coach', 'lock', 'المدرب']);
-    const map = { unit: 'map', ctfc: 'ctf', next: 'ctf', weekly: 'today', glossary: 'me', look: 'me' };
+    const map = { unit: 'map', ctfc: 'ctf', next: 'ctf', weekly: 'today', glossary: 'me', look: 'me', cards: 'me', fly: 'today', mistakes: 'today', duel: 'today' };
     const c = map[cur] || cur;
     const hn = Dev.get().role === 'coach' ? Help.pending().length : 0;
     t.innerHTML = '<div class="in">' + items.map(i => '<a href="#/' + i[0] + '"' + (c === i[0] ? ' aria-current="page"' : '') + ' style="position:relative">' + ic(i[1]) + i[2] + (i[0] === 'coach' ? '<b class="hdot"' + (hn ? '' : ' hidden') + '>' + hn + '</b>' : '') + '</a>').join('') + '</div>';
@@ -424,8 +442,8 @@ const App = {
     const sub = kind === 'look' ? '<p style="font-size:1.4em;font-weight:800">' + esc(lk.name) + '</p><p>جمعت نقاطاً كافية ففتحته! ' + (() => { const n = App.nextLook(lk.st === 's2', App.derive()); return n ? 'التالي: «' + esc(n.name) + '» بعد ' + n.need + ' نقطة.' : 'وفتحت كل شيء في هذه الخزانة 🏆'; })() + '</p>' : kind === 'medal' ? '<p style="font-size:1.4em;font-weight:800">' + esc(MEDALS[val].n) + '</p><p>' + esc(MEDALS[val].how) + '</p>'
       : kind === 'crown' ? '<p>جمعت أكثر نقاط في الأسبوع الماضي! التاج معك طوال هذا الأسبوع، و<b>زي الملك</b> صار مفتوحاً في خزانتك.</p>'
         : '<p style="font-size:1.4em;font-weight:800">' + esc(RANKS[val].n) + '</p><p>قبعتك البيضاء تطوّرت! ' + (RANKS[val + 1] ? 'الرتبة التالية: ' + RANKS[val + 1].n : 'وصلت لأعلى رتبة!') + '</p>';
-    el.innerHTML = '<div class="rays"></div><p style="position:relative;opacity:.85">' + (preview ? 'معاينة · ' : '') + 'هدية من عُقاب</p><h2 style="position:relative">اضغط على الهدية لتفتحها</h2>' +
-      '<button class="gift" aria-label="افتح الهدية"><svg viewBox="0 0 170 170"><rect x="25" y="70" width="120" height="90" rx="12" fill="#E04B4B" stroke="#7A1A1A" stroke-width="5"/><rect x="77" y="70" width="16" height="90" fill="#FFD36B"/><g class="lid"><rect x="15" y="48" width="140" height="30" rx="10" fill="#FF6B6B" stroke="#7A1A1A" stroke-width="5"/><rect x="77" y="48" width="16" height="30" fill="#FFD36B"/><path d="M85 48 q-30 -36 -40 -8 q10 10 40 8 q30 2 40 -8 q-10 -28 -40 8" fill="#FFD36B" stroke="#C27C00" stroke-width="4"/></g></svg></button>' +
+    el.innerHTML = '<div class="rays"></div><p style="position:relative;opacity:.85">' + (preview ? 'معاينة · ' : '') + 'هدية من عُقاب</p><h2 style="position:relative">اضغط على البيضة لتفقس</h2>' +
+      '<button class="gift" aria-label="افتح الهدية">' + Art.egg() + '</button>' +
       '<div class="after hide" style="position:relative"><div class="prize">' + prize + '</div><h2>' + title + '</h2>' + sub + (kind === 'look' && !preview ? '<button class="btn gold" data-x="wear" style="min-width:200px;margin-bottom:8px">👕 ارتدِه الآن</button><br><button class="btn sec" data-x="ok" style="min-width:200px">لاحقاً</button>' : '<button class="btn gold" data-x="ok" style="min-width:200px">' + (preview ? 'إنهاء المعاينة' : 'رائع!') + '</button>') + '</div>';
     document.body.appendChild(el);
     el.addEventListener('click', e => {
@@ -446,7 +464,7 @@ const App = {
     if (!unread.length) return;
     const [id, m] = unread[0];
     Snd.win();
-    modal('<div style="text-align:center">' + Art.eagle('happy', App.derive().rank).replace('class="eagle"', 'class="eagle" style="width:90px"') + '<p class="muted" style="margin:0">رسالة من أخيك الكبير</p></div><div class="card" style="font-size:1.12em;font-weight:700;white-space:pre-wrap">' + esc(m.x) + '</div><button class="btn wide" data-close>شكراً!</button>', { sticky: true, onClose: () => { Kid.msgRead(id); setTimeout(App.checkMsgs, 300); } });
+    modal('<div style="text-align:center">' + Art.eagle('happy', App.derive().rank).replace('class="eagle"', 'class="eagle" style="width:120px"') + '<p class="muted" style="margin:0">رسالة من أخيك الكبير</p></div><div class="card" style="font-size:1.12em;font-weight:700;white-space:pre-wrap">' + esc(m.x) + '</div><button class="btn wide" data-close>شكراً!</button>', { sticky: true, onClose: () => { Kid.msgRead(id); setTimeout(App.checkMsgs, 300); } });
   }
 };
 
@@ -464,9 +482,9 @@ const Views = {
   /* ---------- players ---------- */
   who() {
     const ps = Prof.list(); const fam = Dev.get().fam; const lg = Prof.comp().length > 1 ? App.league() : null;
-    let h = '<div style="padding-top:16px;text-align:center">' + Art.eagle('happy', 2, false, { cos: 'classic', col: 'blue' }).replace('class="eagle"', 'class="eagle" style="width:120px"') + '<h1 style="margin:0">' + (ps.length ? 'من سيلعب الآن؟' : 'أهلاً بك في عُقاب!') + '</h1></div>';
+    let h = '<div class="whohero">' + Art.scene({ h: 230 }) + '<div class="wh">' + Art.eagle('happy', 2, false, { cos: 'classic', col: 'natural' }) + '</div></div><h1 class="whot">' + (ps.length ? 'من سيطير الآن؟' : 'أهلاً بك في عُقاب!') + '</h1>';
     if (!fam) h += '<div class="card"><h3 style="margin-top:0">🔗 رمز الربط من أخيك الكبير</h3><p class="muted" style="margin:0 0 8px">اكتبه مرة واحدة على هذا الجهاز ليظهر حسابك وتقدّمك، ويتابعك أخوك.</p><div class="row" style="flex-wrap:nowrap"><input class="inp mono" id="wfam" dir="ltr" placeholder="XXXX-XXXX-XXXX"><button class="btn" id="wfb">ربط</button></div><p id="wfm" class="muted" style="font-size:.85em;margin:4px 0 0"></p></div>';
-    h += '<div class="players">' + ps.map(p => { const k = Kid.of(p.id); const D = App.derive(p.id); return '<div class="player" data-p="' + p.id + '" role="button" tabindex="0">' + Art.eagle('happy', D.rank, false, App.lookOf(k, false)) + '<b>' + esc(p.name) + (lg && lg.king === p.id ? ' 👑' : '') + (p.nc ? ' 📚' : '') + '</b><small class="muted">' + esc(App.titleOf(k)) + ' · ' + esc(RANKS[D.rank].n) + '</small></div>'; }).join('') +
+    h += '<div class="players">' + ps.map(p => { const k = Kid.of(p.id); const D = App.derive(p.id); return '<div class="player" data-p="' + p.id + '" role="button" tabindex="0">' + Art.eagle(D.fly && D.fly.idle > 1 ? 'sleep' : 'idle', D.rank, false, App.lookOf(k, false)) + '<b>' + esc(p.name) + (lg && lg.king === p.id ? ' 👑' : '') + (p.nc ? ' 📚' : '') + '</b><small class="muted">' + esc(App.titleOf(k)) + ' · ' + esc(RANKS[D.rank].n) + '</small>' + (D.fly ? '<small class="pill">' + Fly.LAYERS[D.fly.layer].ic + ' المستوى ' + D.fly.lvl + '</small>' : '') + '</div>'; }).join('') +
       (Prof.freeId() && ps.length < 4 ? '<div class="player add" data-new="1" role="button" tabindex="0"><span style="font-size:40px">＋</span>لاعب جديد</div>' : '') + '</div>';
     h += '<div class="sync" id="sync" style="justify-content:center"></div><div style="text-align:center;margin-top:22px"><a class="btn sec" href="#/coach" style="position:relative">' + ic('lock', 20) + 'لوحة المدرب' + (Dev.get().role === 'coach' && Help.pending().length ? '<b class="hdot">' + Help.pending().length + '</b>' : '') + '</a></div>';
     return {
@@ -493,7 +511,7 @@ const Views = {
     if (Kid.pid() && st.step < 2) st.step = 2;
     let h = '<div style="padding-top:16px">';
     if (st.step === 0) {
-      h += '<div style="text-align:center">' + Art.eagle('happy', 0, false, { cos: 'classic', col: 'blue' }).replace('class="eagle"', 'class="eagle" style="width:160px"') + '<h1>أهلاً بك! أنا عُقاب</h1></div>' +
+      h += '<div style="text-align:center">' + Art.eagle('happy', 0, false, { cos: 'classic', col: 'natural' }).replace('class="eagle"', 'class="eagle" style="width:230px"') + '<h1>أهلاً بك! أنا عُقاب</h1></div>' +
         '<div class="card"><p>أنا عُقاب آلي، أحرس <b>عُشّ البيانات</b>.</p><p>العُقاب يرى من السماء ما لا يراه أحد. وأنا سأعلّمك أن ترى الحاسوب والإنترنت بعين العُقاب: كيف يعمل كل شيء من الداخل، وأين تختبئ الثغرات، وكيف نسدّها.</p><p>رحلتنا طويلة وممتعة. نبدأ من الصفر، خطوة خطوة، وكل درس لعبة تلعبها بنفسك.</p></div>' +
         '<div class="row"><button class="btn" style="flex:1" data-n="1">هيا نبدأ!</button><a class="btn sec" href="#/who">رجوع</a></div>';
     } else if (st.step === 1) {
@@ -545,7 +563,7 @@ const Views = {
     let h = '<div class="card"><h3 style="margin-top:0">' + (night ? '🌙 زيّ عُقاب الليلي' : '🦅 زيّ عُقاب') + '</h3>';
     const nx = App.nextLook(night, D), have = (night ? D.np : D.xp) || 0;
     h += '<div class="nextlook"><div class="row" style="justify-content:space-between;gap:8px"><b>' + (night ? '🌙 نقاطك الليلية: ' : '⭐ نقاطك: ') + have + '</b>' + (nx ? '<span>🎁 التالي: «' + esc(nx.name) + '» بعد <b>' + nx.need + '</b> نقطة</span>' : '<span>🏆 فتحت كل ' + (night ? 'الخزانة الليلية' : 'أزياء المرحلة الأولى') + '!</span>') + '</div>' + (nx ? '<div class="bar"><i style="width:' + nx.pct + '%"></i></div>' : '') + (night ? '<small class="muted">النقاط الليلية = نقاط الأعلام 🚩 + دروس واختبارات الجزء الثالث (بناء المواقع).</small>' : '') + '</div>';
-    h += '<div class="picks">' + cat.cos.map(c => { const open = App.lookOpen(c[2], D); return '<button class="pick' + (L.cos === c[0] ? ' on' : '') + (open ? '' : ' lock') + '" data-lk="' + s + '" data-k="cos" data-v="' + c[0] + '" data-open="' + (open ? 1 : 0) + '" data-req="' + esc(Views.reqText(c[2])) + '">' + (open ? '' : '<span class="lk">🔒</span>') + Art.eagle('happy', 3, night, { cos: c[0], col: L.col }) + '<br>' + c[1] + (open || !c[2] ? '' : '<small class="need">' + (c[2].xp != null ? c[2].xp + ' ⭐' : c[2].np != null ? c[2].np + ' 🌙' : '') + '</small>') + '</button>'; }).join('') + '</div>';
+    h += '<div class="picks">' + cat.cos.map(c => { const open = App.lookOpen(c[2], D); return '<button class="pick' + (L.cos === c[0] ? ' on' : '') + (open ? '' : ' lock') + '" data-lk="' + s + '" data-k="cos" data-v="' + c[0] + '" data-open="' + (open ? 1 : 0) + '" data-req="' + esc(Views.reqText(c[2])) + '">' + (open ? '' : '<span class="lk">🔒</span>') + Art.eagle('idle', 3, night, { cos: c[0], col: L.col }) + '<br>' + c[1] + (open || !c[2] ? '' : '<small class="need">' + (c[2].xp != null ? c[2].xp + ' ⭐' : c[2].np != null ? c[2].np + ' 🌙' : '') + '</small>') + '</button>'; }).join('') + '</div>';
     h += '<h3>🎨 لون الريش</h3><div class="picks">' + cat.col.map(c => { const rq = (cat.colReq || {})[c] || null, open = App.lookOpen(rq, D); return '<button class="pick' + (L.col === c ? ' on' : '') + (open ? '' : ' lock') + '" data-lk="' + s + '" data-k="col" data-v="' + c + '" data-open="' + (open ? 1 : 0) + '" data-req="' + esc(Views.reqText(rq)) + '">' + (open ? '' : '<span class="lk">🔒</span>') + '<span class="dot" style="background:linear-gradient(135deg,' + Art.COLORS[c][1] + ' 50%,' + Art.COLORS[c][0] + ' 50%)"></span><br>' + Art.COLORS[c][2] + (open || !rq ? '' : '<small class="need">' + (rq.xp != null ? rq.xp + ' ⭐' : rq.np + ' 🌙') + '</small>') + '</button>'; }).join('') + '</div>';
     const TH = { sky: ['#EAF1FB', '#1E4FA6', '#F2A51A'], forest: ['#EAF6EE', '#1E7A4A', '#F2A51A'], sunset: ['#FFF1E8', '#C2410C', '#F2A51A'], candy: ['#FBEFFB', '#9D2FA8', '#F2A51A'], desert: ['#FBF5E6', '#8A5A00', '#14A37F'], neon: ['#0A0F1F', '#2BD67B', '#FFC53D'], synth: ['#140A22', '#F04CC8', '#7CF0C0'], ice: ['#06141F', '#2BC8F0', '#FFC53D'], ember: ['#1A0A08', '#FF7A3D', '#FFC53D'] };
     if (noTheme) return h + '</div>';
@@ -562,13 +580,13 @@ const Views = {
   },
   look(r, D) {
     let h = '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/me">' + ic('back', 18) + 'ملفي</a></div><h1>👕 خزانتي</h1><p class="muted">اختر شكل عُقاب وألوانه، وألوان صفحتك. أزياء جديدة تُفتح كلما تقدّمت.</p>';
-    h += '<div style="text-align:center">' + Art.eagle('happy', D.rank, false).replace('class="eagle"', 'class="eagle" style="width:120px"') + (D.stage2 ? Art.eagle('happy', D.rank, true).replace('class="eagle"', 'class="eagle" style="width:120px"') : '') + '</div>';
+    h += '<div class="stagebox">' + Art.scene({ h: 220 }) + '<div class="two">' + Art.eagle('happy', D.rank, false) + (D.stage2 ? Art.eagle('happy', D.rank, true) : '') + '</div></div>' + Fly.shop();
     const curT = (Kid.get().look && Kid.get().look.title) || 't0';
     h += '<div class="card"><h3 style="margin-top:0">🏷️ لقبي <small class="muted">(يظهر تحت اسمك)</small></h3><div class="tagbox">' + TITLES.map(t => { const open = !t[2] || !!Kid.get().M[t[2].medal]; return '<button class="tag' + (curT === t[0] ? ' sel' : '') + '" data-title="' + t[0] + '" data-open="' + (open ? 1 : 0) + '" data-req="' + esc(t[2] ? 'يُفتح بميدالية «' + MEDALS[t[2].medal].n + '»' : '') + '">' + (open ? '' : '🔒 ') + esc(t[1]) + '</button>'; }).join('') + '</div></div>';
     if (D.stage2) h += Views.lookPickers(true, D) + '<details class="card" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:800">🌞 زيّ المرحلة الأولى <small class="muted">(يظهر في لوحة الأبطال)</small></summary>' + Views.lookPickers(false, D, true) + '</details>';
     else h += Views.lookPickers(false, D);
-    h += D.stage2 ? '' : '<div class="card" style="opacity:.7"><h3 style="margin-top:0">🌙 الخزانة الليلية</h3><p class="muted" style="margin:0">أزياء وألوان خاصة بالمرحلة الثانية (النينجا، صاحب القلنسوة، السايبورغ، الظل...). تُفتح مع صيد الأعلام.</p></div>';
-    return { html: h, mount() { Views.mountPickers(); $$('[data-title]').forEach(b => b.onclick = () => { if (b.dataset.open !== '1') { Snd.bad(); toast('🔒 ' + b.dataset.req); return; } Kid.setLook({ title: b.dataset.title }); Snd.ok(); App.render(); }); } };
+    h += D.stage2 ? '' : '<div class="card"><h3 style="margin-top:0">🌙 الخزانة الليلية</h3><p class="muted" style="margin:0">أزياء وألوان خاصة بالمرحلة الثانية (النينجا، صاحب القلنسوة، السايبورغ، الظل...). تُفتح مع صيد الأعلام.</p></div>';
+    return { html: h, mount() { Views.mountPickers(); Fly.mountShop(); $$('[data-title]').forEach(b => b.onclick = () => { if (b.dataset.open !== '1') { Snd.bad(); toast('🔒 ' + b.dataset.req); return; } Kid.setLook({ title: b.dataset.title }); Snd.ok(); App.render(); }); } };
   },
   /* ---------- stage 2 welcome: pick the night look ---------- */
   night(r, D) {
@@ -587,11 +605,10 @@ const Views = {
     let h = (Prof.one(Kid.pid()) && Prof.one(Kid.pid()).nc ? '<div class="card" style="background:var(--warn-bg)">📚 أنت تتعلّم <b>خارج المنافسة</b>: نقاطك لا تدخل هنا. يمكنك متابعة سباق الإخوة وتشجيعهم!</div>' : '') + '<h1>🏆 لوحة الأبطال</h1><p class="muted">سباق هذا الأسبوع (' + ws.getDate() + ' ' + MONTHS[ws.getMonth()] + ' ← ' + we.getDate() + ' ' + MONTHS[we.getMonth()] + '). من يجمع أكثر نقاط حتى نهاية الجمعة يلبس <b>التاج 👑</b> طوال الأسبوع القادم!</p>';
     rows.forEach((x, i) => { x.pos = !i ? 1 : rows[i - 1].w === x.w ? rows[i - 1].pos : rows[i - 1].pos + 1; }); /* equal points = same place (1, 1, 2) */
     const tie = x => rows.filter(y => y.pos === x.pos).length > 1;
-    h += '<div class="card">' + rows.map(x => '<div class="league-row">' + '<b style="font-size:1.4em;width:28px;text-align:center">' + (x.w && x.pos <= 3 ? ['🥇', '🥈', '🥉'][x.pos - 1] : x.pos) + '</b>' + Art.eagle('happy', x.d.rank, false, App.lookOf(x.k, false)) + '<div style="flex:1"><b>' + esc(x.p.name) + (lg.king === x.p.id ? ' <span class="crown">👑</span>' : '') + (x.p.id === Kid.pid() ? ' <small class="muted">(أنت)</small>' : '') + ' <small class="muted">· ' + esc(App.titleOf(x.k)) + '</small></b><div class="bar"><i style="width:' + Math.round(x.w / max * 100) + '%"></i></div><small class="muted"><bdi>' + x.w + ' XP</bdi> هذا الأسبوع' + (tie(x) ? ' · <b>🤝 متعادل</b>' : '') + '</small></div></div>').join('') + '</div>';
-    const gp = Math.min(100, Math.round(lg.sumNow / lg.goal * 100));
-    h += '<div class="card" style="border-color:var(--gold)"><h3 style="margin-top:0">🤝 هدف الإخوة المشترك</h3><p style="margin:0">اجمعوا معاً <b><bdi>' + lg.goal + ' XP</bdi></b> هذا الأسبوع، فيحصل <b>كل من شارك</b> على <b>+30 XP</b> هدية!</p><div class="bar" style="height:18px;margin-top:8px"><i style="width:' + gp + '%"></i></div><small class="muted"><bdi>' + lg.sumNow + ' / ' + lg.goal + '</bdi> ' + (lg.sumNow >= lg.goal ? '✅ تحقّق الهدف!' : '') + '</small></div>';
+    h += '<div class="card">' + rows.map(x => '<div class="league-row">' + '<b style="font-size:1.4em;width:28px;text-align:center">' + (x.w && x.pos <= 3 ? ['🥇', '🥈', '🥉'][x.pos - 1] : x.pos) + '</b>' + Art.eagle('happy', x.d.rank, false, App.lookOf(x.k, false)) + '<div style="flex:1"><b>' + esc(x.p.name) + (lg.king === x.p.id ? ' <span class="crown">👑</span>' : '') + (x.p.id === Kid.pid() ? ' <small class="muted">(أنت)</small>' : '') + ' <small class="muted">· ' + esc(App.titleOf(x.k)) + '</small></b><div class="bar"><i style="width:' + Math.round(x.w / max * 100) + '%"></i></div><small class="muted"><bdi>' + x.w + ' XP</bdi> هذا الأسبوع · ' + (x.d.fly ? '<span style="white-space:nowrap">' + Fly.LAYERS[x.d.fly.layer].ic + ' المستوى ' + x.d.fly.lvl + '</span>' : '') + (tie(x) ? ' · <b>🤝 متعادل</b>' : '') + '</small></div></div>').join('') + '</div>';
+    h += Fly.bossCard(lg.ps.some(p => p.id === Kid.pid()) ? Kid.pid() : lg.ps[0].id);
     h += '<div class="sec-h"><h2>المقارنة الكاملة</h2></div><table class="t"><thead><tr><th></th>' + rows.map(x => '<th>' + esc(x.p.name) + '</th>').join('') + '</tr></thead><tbody>' +
-      [['⭐ مجموع النقاط', x => x.d.xp], ['🎩 الرتبة', x => RANKS[x.d.rank].n], ['🔥 السلسلة', x => x.d.streak], ['📘 الدروس', x => Object.keys(x.d.lessonsDone).length], ['🎖️ الميداليات', x => Object.keys(x.k.M).filter(m => MEDALS[m]).length], ['🚩 الأعلام', x => x.d.solved.length], ['👑 التيجان', x => lg.crowns[x.p.id] || 0]].map(rw => '<tr><td>' + rw[0] + '</td>' + rows.map(x => '<td><b>' + rw[1](x) + '</b></td>').join('') + '</tr>').join('') + '</tbody></table>';
+      [['⭐ مجموع النقاط', x => x.d.xp], ['🎩 الرتبة', x => RANKS[x.d.rank].n], ['🔥 السلسلة', x => x.d.streak], ['🕊️ الطيران', x => x.d.fly ? 'المستوى ' + x.d.fly.lvl : '-'], ['📘 الدروس', x => Object.keys(x.d.lessonsDone).length], ['🎖️ الميداليات', x => Object.keys(x.k.M).filter(m => MEDALS[m]).length], ['🚩 الأعلام', x => x.d.solved.length], ['👑 التيجان', x => lg.crowns[x.p.id] || 0]].map(rw => '<tr><td>' + rw[0] + '</td>' + rows.map(x => '<td><b>' + rw[1](x) + '</b></td>').join('') + '</tr>').join('') + '</tbody></table>';
     const ev = []; lg.ps.forEach(p => Object.values(Kid.of(p.id).E).forEach(e => { if (['lesson', 'medal', 'ctf', 'test'].includes(e.k) && (e.k !== 'test' || e.ok)) ev.push([e, p]); }));
     ev.sort((a, b) => b[0].t - a[0].t);
     h += '<div class="sec-h"><h2>آخر الإنجازات</h2></div><div class="card feed">' + (ev.slice(0, 10).map(([e, p]) => '<div><b>' + esc(p.name) + '</b> ' + (e.k === 'lesson' ? 'أنهى درس «' + esc(e.n || '') + '» 📘' : e.k === 'medal' ? 'ربح ميدالية «' + esc((MEDALS[e.id] || {}).n || '') + '» 🎖️' : e.k === 'ctf' ? 'التقط علم «' + esc((C.ctf.find(c => c.id === e.id) || {}).title || '') + '» 🚩' : 'أتقن وحدة «' + esc((unitById(e.id) || {}).title || '') + '» 🏅') + ' <small class="muted">' + fmtDay(dayKey(e.t)) + '</small></div>').join('') || '<p class="muted" style="margin:0">لا إنجازات بعد. من سيبدأ أولاً؟</p>') + '</div>';
@@ -618,27 +635,54 @@ const Views = {
     $('#fsv', m.el).onclick = async () => { const ok = await Views.linkFamily($('#fam2', m.el).value, $('#fm2', m.el)); if (ok) { m.close(); toast('تم الربط ✅'); App.render(); } };
   },
 
+  /* the journey: lands from top to bottom, a flight path between the stops, optional islands on the side */
+  LANDS: {
+    1: ['وادي الأساسيات', 'من الصفر: الحاسوب، والطرفية، وPython، والشبكات', 'l1'],
+    2: ['جبال التعمّق', 'خوارزميات، ولينكس، وقواعد بيانات، وتشفير أعمق', 'l2'],
+    3: ['مدينة المواقع', 'ابنِ موقعك، ثم أمّنه بيدك', 'l3'],
+    4: ['أبراج الحراسة', 'اعمل كفريق دفاع، وكفريق اختبار', 'l4']
+  },
   map(r, D) {
-    const k = Kid.get(); const ri = App.rankInfo(D.xp); const night = document.documentElement.dataset.stage === '2';
-    const curU = C.units.find(u => D.st[u.id].open && !D.st[u.id].passed);
-    const greet = k.name ? 'يا ' + esc(k.name) : 'يا بطل';
-    let h = '<div class="hero">' + Art.eagle('happy', ri.i, night) + '<div class="bubble">' + (curU ? 'أهلاً ' + greet + '! نكمل اليوم في <b>' + esc(curU.title) + '</b>.' : D.stage2 ? 'أهلاً ' + greet + '! الأعلام تنتظرك في تبويب «الأعلام».' : 'أهلاً ' + greet + '!') + '<div class="bar" style="margin-top:8px"><i style="width:' + ri.pct + '%"></i></div><small class="muted">' + esc(ri.cur.n) + (ri.next ? ' ← ' + esc(ri.next.n) + ' (باقي <bdi>' + (ri.next.x - D.xp) + ' XP</bdi>)' : '') + '</small></div></div>';
-    const PARTS = { 1: 'المرحلة الأولى · الجزء ١: الأساسيات', 2: 'المرحلة الأولى · الجزء ٢: التعمّق', 3: 'الجزء ٣: ابنِ موقعك وأمّنه 🏗️' };
-    let part = 0, n = 0;
-    C.units.forEach((u, i) => {
-      if ((u.part || 1) !== part) { if (part) h += '</div>'; part = u.part || 1; h += '<div class="stage-h">' + PARTS[part] + '</div><div class="path">'; }
+    const k = Kid.get(), pid = Kid.pid(); const ri = App.rankInfo(D.xp); const night = document.documentElement.dataset.stage === '2';
+    const curU = C.units.find(u => !u.side && D.st[u.id].open && !D.st[u.id].passed);
+    const nx = Views.nextLesson(D); const greet = k.name ? 'يا ' + esc(k.name) : 'يا بطل';
+    let h = '<div class="mapwrap"><aside class="mside">' + Fly.card(pid) + (nx ? '<a class="btn gold wide go" href="' + nx.href + '">' + ic('play', 20) + '<span><small>أكمل من هنا</small>' + esc(nx.title) + '</span></a>' : '') +
+      '<div class="desk">' + Fly.questsHtml(pid) + Fly.bossCard(pid) + '</div></aside><section class="jmap">';
+    let part = 0, n = 0, z = 0; const ZZ = [0, 46, 72, 46, 0, -46, -72, -46];
+    const node = (u, x) => {
+      const s = D.st[u.id], cur = u === curU, pct = s.passed ? 100 : Math.round(s.ld / s.total * 100);
+      const cls = (!s.open ? 'locked' : s.passed ? 'done' : cur ? 'cur' : 'open') + (u.project ? ' proj' : '') + (u.side ? ' isle' : '');
+      const lab = u.project ? 'مشروع كبير' : u.side ? 'جزيرة إضافية' : 'الوحدة ' + n;
+      const sub = !s.open ? (u.side ? 'تُفتح بعد «' + esc(unitById(u.after).title) + '»' : '') : s.passed ? (u.project ? 'أنجزته' : '<span class="stars">' + '★'.repeat(s.stars) + '<i>' + '★'.repeat(3 - s.stars) + '</i></span>') : s.ld + ' من ' + s.total + (u.project ? ' مهام' : ' دروس');
+      return '<div class="nd ' + cls + '" style="--x:' + x + '"><a class="disc" href="' + (s.open ? '#/unit/' + u.id : 'javascript:void 0') + '" data-u="' + u.id + '" data-locked="' + (s.open ? 0 : 1) + '" style="--p:' + pct + '" aria-label="' + esc(u.title) + '"><span>' + u.icon + '</span>' + (!s.open ? '<em class="lk">' + ic('lock', 16) + '</em>' : s.passed ? '<em class="ok">' + ic('check', 16) + '</em>' : '') + '</a>' +
+        (cur ? '<div class="perch">' + Art.eagle('happy', ri.i, night) + '</div>' : '') + '<div class="ndt"><small>' + lab + '</small><b>' + esc(u.title) + '</b>' + (sub ? '<small class="s2">' + sub + '</small>' : '') + '</div></div>';
+    };
+    C.units.forEach(u => {
+      if ((u.part || 1) !== part) {
+        if (part) h += '</div></div>'; part = u.part || 1; z = 0; const L = Views.LANDS[part]; const us = C.units.filter(x => (x.part || 1) === part), dn = us.filter(x => D.st[x.id].passed).length;
+        h += '<div class="land ' + L[2] + '"><header>' + Art.scene({ h: 150 }) + '<div><h2>' + L[0] + '</h2><p>' + L[1] + '</p><span class="pill">' + dn + ' من ' + us.length + '</span></div></header><div class="trail"><svg class="tl" aria-hidden="true"></svg>';
+      }
+      if (u.side) { h += node(u, ZZ[(z + 7) % 8] > 0 ? -92 : 92); return; }
       if (!u.project) n++;
-      const s = D.st[u.id];
-      const cls = !s.open ? 'locked' : s.passed ? 'done' : (u === curU ? 'cur' : '');
-      const pct = Math.round((s.ld / s.total) * 100);
-      const stars = u.project ? '' : ' <span class="stars">' + '★'.repeat(s.stars) + '<i>' + '★'.repeat(3 - s.stars) + '</i></span>';
-      h += '<a class="unit ' + cls + (u.project ? ' proj' : '') + '" href="' + (s.open ? '#/unit/' + u.id : 'javascript:void 0') + '" data-locked="' + (!s.open ? 1 : 0) + '"><div class="ic">' + u.icon + '</div><div class="tx"><small>' + (u.project ? '⭐ مشروع كبير' : 'الوحدة ' + n) + (s.passed ? stars : '') + '</small><b>' + esc(u.title) + '</b>' +
-        (s.open ? '<div class="bar"><i style="width:' + (s.passed ? 100 : pct) + '%"></i></div><small>' + (s.passed ? (u.project ? '✅ أنجزته' : '✅ أتقنتها (' + s.best + '%)' + (s.stars < 3 ? ' · أعد الاختبار لتجمع النجوم' : ' · أعلى درجة!')) : s.ld + ' من ' + s.total + (u.project ? ' مهام' : ' دروس')) + '</small>' : '<small>🔒 ' + (u.project ? 'بعد إتقان الوحدات السابقة' : 'أتقن الوحدة السابقة لتفتحها') + '</small>') + '</div></a>';
+      h += node(u, u.project ? 0 : ZZ[z++ % 8]);
     });
-    h += '</div>';
-    h += '<div class="stage-h">المرحلة الثانية: صيد الأعلام</div>';
-    h += D.stage2 ? '<a class="unit cur" href="#/ctf"><div class="ic">🚩</div><div class="tx"><b>تحديات الأعلام (CTF)</b><small>' + D.solved.length + ' من ' + C.ctf.length + ' أعلام</small></div></a>' : '<div class="unit locked"><div class="ic">🚩</div><div class="tx"><b>تحديات الأعلام (CTF)</b><small>🔒 تُفتح بعد المشروع الكبير الثاني</small></div></div>';
-    return { html: h, mount() { $$('[data-locked="1"]').forEach(a => a.onclick = e => { e.preventDefault(); Snd.bad(); toast('🔒 أتقن الوحدة السابقة أولاً (80% في اختبارها)'); }); } };
+    h += '</div></div>';
+    h += '<div class="land l5"><header>' + Art.scene({ h: 150 }) + '<div><h2>ليل الأعلام</h2><p>المرحلة الثانية: ' + C.ctf.length + ' تحدياً في عالم وهمي آمن</p></div></header><div class="trail" style="padding-bottom:26px"><div class="nd ' + (D.stage2 ? 'cur' : 'locked') + '" style="--x:0"><a class="disc" href="' + (D.stage2 ? '#/ctf' : 'javascript:void 0') + '" data-locked="' + (D.stage2 ? 0 : 2) + '" style="--p:' + Math.round(D.solved.length / C.ctf.length * 100) + '"><span>🚩</span>' + (D.stage2 ? '' : '<em class="lk">' + ic('lock', 16) + '</em>') + '</a><div class="ndt"><b>صيد الأعلام (CTF)</b><small class="s2">' + (D.stage2 ? D.solved.length + ' من ' + C.ctf.length + ' أعلام' : 'يُفتح بعد المشروع الكبير الثاني') + '</small></div></div></div></div></section></div>';
+    return {
+      html: h, mount() {
+        $$('[data-locked]').forEach(a => { if (a.dataset.locked !== '0') a.onclick = e => { e.preventDefault(); Snd.bad(); const u = unitById(a.dataset.u); toast('🔒 ' + (a.dataset.locked === '2' ? 'أنهِ المشروع الكبير الثاني أولاً' : u && u.side ? 'أتقن «' + unitById(u.after).title + '» لتظهر لك هذه الجزيرة' : 'أتقن الوحدة السابقة أولاً (80% في اختبارها)')); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }; });
+        const draw = () => $$('.trail').forEach(t => {
+          const svg = $('.tl', t); if (!svg) return; const R = t.getBoundingClientRect(); svg.setAttribute('viewBox', '0 0 ' + R.width + ' ' + R.height);
+          const pt = e => { const b = $('.disc', e).getBoundingClientRect(); return [b.left - R.left + b.width / 2, b.top - R.top + b.height / 2]; };
+          const main = $$('.nd:not(.isle)', t); let o = '';
+          main.forEach((e, i) => { const nxn = main[i + 1]; if (!nxn) return; const a = pt(e), b = pt(nxn), m = (a[1] + b[1]) / 2; o += '<path class="' + (e.classList.contains('done') ? 'p1' : 'p0') + '" d="M' + a[0] + ' ' + a[1] + 'C' + a[0] + ' ' + m + ' ' + b[0] + ' ' + m + ' ' + b[0] + ' ' + b[1] + '"/>'; });
+          $$('.nd.isle', t).forEach(e => { let q = e.previousElementSibling; while (q && !(q.classList.contains('nd') && !q.classList.contains('isle'))) q = q.previousElementSibling; if (!q) return; const a = pt(q), b = pt(e); o += '<path class="p2" d="M' + a[0] + ' ' + a[1] + 'Q' + b[0] + ' ' + a[1] + ' ' + b[0] + ' ' + b[1] + '"/>'; });
+          svg.innerHTML = o;
+        });
+        draw(); requestAnimationFrame(draw); setTimeout(draw, 350); window.onresize = () => { if (App.route[0] === 'map') draw(); };
+        const c = $('.nd.cur'); if (c && !(App.mapSeen === pid)) { App.mapSeen = pid; } if (c && innerWidth >= 1000) { const y = c.getBoundingClientRect().top + scrollY - innerHeight * .42; if (y > 120) window.scrollTo(0, y); }
+      }
+    };
   },
 
   unit(r, D) {
@@ -646,14 +690,15 @@ const Views = {
     const s = D.st[u.id]; if (!s || !s.open) { setTimeout(() => App.go('map')); return {}; }
     const k = Kid.get();
     let h = '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/map">' + ic('back', 18) + 'الرحلة</a></div>';
-    h += '<div class="card" style="display:flex;gap:12px;align-items:center"><div style="font-size:48px">' + u.icon + '</div><div><h1 style="margin:0">' + esc(u.title) + '</h1><p class="muted" style="margin:0">' + md(u.blurb || '') + '</p></div></div>';
+    h += '<header class="uhead ' + Views.LANDS[u.part || 1][2] + '">' + Art.scene({ h: 150 }) + '<div class="uic">' + u.icon + '</div><div><h1>' + esc(u.title) + '</h1><p>' + md(u.blurb || '') + '</p></div></header><div class="lessons">';
     let prevDone = true;
     u.lessons.forEach((l, i) => {
       const key = u.id + '.' + l.id, L = k.L[key]; const done = !!(L && L.d);
       const open = prevDone || (s.ov === 'open');
-      h += '<a class="unit ' + (done ? 'done' : open ? 'cur' : 'locked') + '" href="' + (open ? '#/lesson/' + u.id + '/' + l.id : 'javascript:void 0') + '"><div class="ic" style="font-size:22px;font-weight:800">' + (done ? '✅' : (i + 1)) + '</div><div class="tx"><b>' + esc(l.title) + '</b><small>' + (done ? 'أنهيته · يمكنك إعادته' : open ? (l.mins || 10) + ' دقائق تقريباً' : '🔒 أنهِ الدرس السابق') + '</small></div></a>';
+      h += '<a class="unit ' + (done ? 'done' : open ? 'cur' : 'locked') + '" href="' + (open ? '#/lesson/' + u.id + '/' + l.id : 'javascript:void 0') + '"><div class="ic num">' + (done ? ic('check', 26) : (i + 1)) + '</div><div class="tx"><b>' + esc(l.title) + '</b><small>' + (done ? ((k.F || {})['pf.' + key] ? '🎯 بلا أخطاء · يمكنك إعادته' : 'أنهيته · أعده بلا أخطاء لتربح 3 ريشات') : Lesson.pos(key, l) ? '⏸️ توقفت عند الخطوة ' + (Lesson.pos(key, l).i + 1) + ' من ' + l.steps.length : open ? (l.mins || 10) + ' دقائق تقريباً' : '🔒 أنهِ الدرس السابق') + '</small></div></a>';
       prevDone = done;
     });
+    h += '</div>';
     if (!u.project) {
       const allDone = s.ld === s.total;
       h += '<div class="card" style="text-align:center"><h2>🏅 اختبار الإتقان</h2><p>' + (s.passed ? 'أتقنت هذه الوحدة! أفضل نتيجة: <b>' + s.best + '%</b>' : 'تحتاج <b>80%</b> لتفتح الوحدة التالية.' + (s.best ? ' أفضل نتيجة حتى الآن: ' + s.best + '%' : '')) + '</p>' +
@@ -673,15 +718,19 @@ const Views = {
     const k = Kid.get(); const tk = {}; const dd = k.D[dayKey()] || {}; for (const dv in dd) Object.assign(tk, dd[dv].k || {});
     const due = Review.due().length;
     const nextL = Views.nextLesson(D);
-    let h = '<h1>مهام اليوم</h1><p class="muted">10–15 دقيقة كل يوم تكفي. أنجز مهمتين على الأقل ليُحسب اليوم في سلسلتك 🔥</p>';
+    const pid = Kid.pid(), S = D.fly || Fly.state(pid);
+    let h = '<div class="twocol"><div><h1>مهام اليوم</h1>' + Fly.card(pid) + '<p class="muted"><bdi>10–15</bdi> دقيقة كل يوم تكفي. مهمتان تحفظان سلسلتك 🔥، والثلاث معاً تفتح صندوق الريش.</p>';
     const tasks = [
       ['typing', '⚡', 'إحماء الأصابع', 'لعبة كتابة سريعة (دقيقة واحدة)', '#/typing'],
       ['lesson', '📘', nextL ? 'درس اليوم' : (D.stage2 ? 'علم اليوم' : 'درس اليوم'), nextL ? nextL.title : (D.stage2 ? 'التقط علماً جديداً' : 'أكمل اختبار الوحدة'), nextL ? nextL.href : (D.stage2 ? '#/ctf' : '#/map')],
       ['review', '🧠', 'المراجعة', due ? cnt(due, ['سؤال واحد ينتظرك', 'سؤالان ينتظرانك', 'أسئلة تنتظرك', 'سؤالاً ينتظرك']) : 'تحدٍّ سريع من دروسك السابقة', '#/review']
     ];
     tasks.forEach(t => { h += '<a class="task ' + (tk[t[0]] ? 'done' : '') + '" href="' + t[4] + '"><div class="ck">' + (tk[t[0]] ? '✓' : t[1]) + '</div><div style="flex:1"><b>' + t[2] + '</b><br><small class="muted">' + esc(t[3]) + '</small></div>' + ic('back', 20) + '</a>'; });
+    { const dn = S.today.tasks, got = (k.F || {})['d.' + dayKey()]; h += '<div class="chest' + (dn === 3 ? ' open' : '') + '"><div class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < dn ? 'on' : '') + '"></i>').join('') + '</div><span>' + (dn === 3 ? 'صندوق اليوم مفتوح: +' + (got ? got.n : 5 + S.layer) + ' ريشات' : 'صندوق اليوم: ' + (5 + S.layer) + ' ريشات بعد ' + cnt(3 - dn, ['مهمة واحدة', 'مهمتين', 'مهام', 'مهمة'])) + '</span>' + Art.plumeIcon(26) + '</div>'; }
+    h += '</div><div>' + Fly.questsHtml(pid) + Fly.bossCard(pid);
+    h += '<div class="grid2"><a class="btn sec" href="#/mistakes">📓 دفتر الأخطاء</a>' + (Prof.comp().length > 1 && Prof.comp().some(p => p.id === pid) ? '<a class="btn sec" href="#/duel">⚔️ مبارزة مع أخي</a>' : '') + '</div>';
     // streak days
-    h += '<div class="card"><h3 style="text-align:center;margin-top:0">🔥 سلسلتك: ' + cnt(D.streak, F_DAY) + '</h3><div class="streak">';
+    h += '<div class="card"><h3 style="text-align:center;margin-top:0">🔥 سلسلتك: ' + (D.streak ? cnt(D.streak, F_DAY) : 'تبدأ اليوم!') + '</h3><div class="streak">';
     for (let i = 13; i >= 0; i--) { const dk = addDays(dayKey(), -i); h += '<span class="' + (D.active[dk] ? 'on' : '') + '" title="' + fmtDay(dk) + '">' + dk.slice(8) + '</span>'; }
     h += '</div></div>';
     const c = Coach.get();
@@ -691,11 +740,12 @@ const Views = {
     }
     const msgs = Object.entries(c.msgs || {}).filter(([id, m]) => !m.to || m.to === '*' || m.to === Kid.pid()).sort((a, b) => b[1].t - a[1].t).slice(0, 5);
     if (msgs.length) h += '<div class="sec-h"><h2>رسائل أخيك الكبير</h2></div>' + msgs.map(([id, m]) => '<div class="card" style="padding:10px 14px"><small class="muted">' + fmtDay(dayKey(m.t)) + '</small><p style="margin:0;white-space:pre-wrap">' + esc(m.x) + '</p></div>').join('');
+    h += '</div></div>';
     return { html: h };
   },
   nextLesson(D) {
     const k = Kid.get();
-    for (const u of C.units) {
+    for (const u of C.units.filter(x => !x.side).concat(C.units.filter(x => x.side))) {
       const s = D.st[u.id]; if (!s || !s.open) continue;
       for (const l of u.lessons) if (!(k.L[u.id + '.' + l.id] && k.L[u.id + '.' + l.id].d)) return { title: l.title, href: '#/lesson/' + u.id + '/' + l.id };
       if (!u.project && !s.passed) return { title: 'اختبار إتقان: ' + u.title, href: '#/test/' + u.id };
@@ -711,7 +761,7 @@ const Views = {
     };
   },
 
-  review() { return Review.start(); },
+  review(r) { return Review.start(r[1]); },
   typing() { return Typing.start(); },
 
   glossary() {
@@ -723,9 +773,9 @@ const Views = {
 
   me(r, D) {
     const k = Kid.get(); const ri = App.rankInfo(D.xp); const d = Dev.get();
-    let h = '<div class="card hatbox">' + Art.hat(ri.i) + '<h1 style="margin:0">' + esc(k.name || 'البطل') + (D.king ? ' 👑' : '') + '</h1><p style="margin:0;color:var(--primary);font-weight:800">🏷️ ' + esc(App.titleOf(k)) + '</p><p style="margin:0"><b>' + esc(ri.cur.n) + '</b> · <bdi>' + D.xp + ' XP</bdi></p><div class="bar" style="width:100%;max-width:340px"><i style="width:' + ri.pct + '%"></i></div><small class="muted">' + (ri.next ? 'باقي <bdi>' + (ri.next.x - D.xp) + ' XP</bdi> على «' + esc(ri.next.n) + '»' : 'وصلت لأعلى رتبة!') + '</small></div>';
+    let h = '<div class="card hatbox"><div class="mehero">' + Art.scene({ h: 190 }) + Art.eagle('happy', ri.i, document.documentElement.dataset.stage === '2') + '</div><div class="rankb">' + Art.hat(ri.i) + '</div><h1 style="margin:0">' + esc(k.name || 'البطل') + (D.king ? ' 👑' : '') + '</h1><p style="margin:0;color:var(--primary);font-weight:800">🏷️ ' + esc(App.titleOf(k)) + '</p><p style="margin:0"><b>' + esc(ri.cur.n) + '</b> · <bdi>' + D.xp + ' XP</bdi></p><div class="bar" style="width:100%;max-width:340px"><i style="width:' + ri.pct + '%"></i></div><small class="muted">' + (ri.next ? 'باقي <bdi>' + (ri.next.x - D.xp) + ' XP</bdi> على «' + esc(ri.next.n) + '»' : 'وصلت لأعلى رتبة!') + '</small></div>';
     { const nx = App.nextLook(D.stage2, D); if (nx) h += '<p class="muted" style="margin:10px 0 4px;text-align:center">🎁 الزي التالي في خزانتك: <b>«' + esc(nx.name) + '»</b> بعد ' + nx.need + ' نقطة' + (D.stage2 ? ' ليلية 🌙' : ' ⭐') + '</p>'; }
-    h += '<div class="grid2"><a class="btn gold" href="#/look">👕 خزانتي (الأشكال والألوان)</a><a class="btn sec" href="#/glossary">' + ic('book', 20) + 'قاموسي</a></div>';
+    h += '<div class="grid2"><a class="btn gold" href="#/look">👕 خزانتي (الأشكال والألوان)</a><a class="btn sec" href="#/glossary">' + ic('book', 20) + 'قاموسي</a><a class="btn sec" href="#/cards">🃏 بطاقات المعرفة</a><a class="btn sec" href="#/fly">🕊️ مستوى الطيران</a></div>';
     h += '<div class="sec-h"><h2>الرتب</h2></div><div class="ranks">' + RANKS.map((x, i) => '<div class="rk ' + (i === ri.i ? 'cur' : i > ri.i ? 'no' : '') + '">' + (i <= ri.i ? '🎩' : '🔒') + ' ' + esc(x.n) + '<span class="sp" style="flex:1"></span><small>' + x.x + ' XP</small></div>').join('') + '</div>';
     h += '<div class="sec-h"><h2>الميداليات</h2><small class="muted">' + Object.keys(k.M).filter(m => MEDALS[m]).length + ' من ' + Object.keys(MEDALS).length + '</small></div>';
     for (const dm in DOMAINS) {
@@ -734,7 +784,7 @@ const Views = {
     }
     h += '<div class="sec-h"><h2>الشهادات</h2></div><div class="card">' +
       (k.X.p_final2 ? '<button class="btn gold" data-act="cert" data-v="1">' + ic('dl', 20) + 'شهادة المرحلة الأولى (PDF)</button>' : '<p class="muted">🔒 شهادة المرحلة الأولى: بعد المشروع الكبير الثاني.</p>') +
-      (D.solved.length >= C.ctf.length && C.ctf.length ? ' <button class="btn gold" data-act="cert" data-v="2">' + ic('dl', 20) + 'شهادة المرحلة الثانية (PDF)</button>' : '<p class="muted">🔒 شهادة المرحلة الثانية: بعد التقاط كل الأعلام.</p>') + '</div>';
+      (D.coreDone >= D.core && C.ctf.length ? ' <button class="btn gold" data-act="cert" data-v="2">' + ic('dl', 20) + 'شهادة المرحلة الثانية (PDF)</button>' : '<p class="muted">🔒 شهادة المرحلة الثانية: بعد التقاط كل الأعلام.</p>') + '</div>';
     h += '<div class="sec-h"><h2>الإعدادات</h2></div><div class="card"><div class="row"><button class="btn sec" data-act="sound">' + ic(d.sound ? 'sound' : 'mute', 20) + (d.sound ? 'الصوت يعمل' : 'الصوت مكتوم') + '</button><button class="btn sec" data-act="big">' + (d.big ? 'خط عادي' : 'خط كبير') + '</button><button class="btn sec" data-act="link">🔗 ' + (d.fam ? 'رمز الربط: <span class="mono">' + esc(d.fam) + '</span>' : 'إضافة رمز الربط') + '</button></div><p class="muted" style="font-size:.85em;margin-top:10px">رقم هذا الجهاز: <span class="mono">' + esc(d.id) + '</span></p></div>';
     return { html: h };
   },
@@ -751,9 +801,18 @@ const Lesson = {
     Kid.lessonStart(key);
     App.lessonKey = key; App.celeOK = false;
     const L = { u, l, key, i: App.preview && App.helpJump != null ? Math.min(App.helpJump, l.steps.length - 1) : 0, max: 0, solved: {}, ok: false, steps: l.steps, xpBefore: D.xp, rank: D.rank };
+    L.errs = 0; L.combo = 0; const ps = App.preview ? null : Lesson.pos(key, l);
+    if (ps) { L.i = ps.i; L.errs = ps.e || 0; L.resumed = 1; }
     L.max = L.i; Lesson.cur = L;
     return { html: '<div id="lesson"></div>', mount() { Lesson.paint(); } };
   },
+  /* where the player stopped (kept on this device, dropped when the lesson changes or ends) */
+  posAll() { return LS.get('oqab_pos', {}) || {}; },
+  posKey(key) { return Kid.pid() + '.' + (Kid.get().g || 0) + '.' + key; },
+  pos(key, l) { if (!Kid.pid() || Kid.pid() === 'demo') return null; const x = Lesson.posAll()[Lesson.posKey(key)]; return x && x.n === l.steps.length && x.i > 0 && x.i < x.n ? x : null; },
+  savePos(L, drop) { if (App.preview || !Kid.live()) return; const a = Lesson.posAll(), id = Lesson.posKey(L.key); if (drop || L.max < 1) delete a[id]; else a[id] = { i: L.max, n: L.steps.length, e: L.errs || 0, t: now() }; const ks = Object.keys(a); if (ks.length > 40) { ks.sort((p, q) => a[p].t - a[q].t); delete a[ks[0]]; } LS.set('oqab_pos', a); },
+  /* the mentor answers with his body: proud, surprised or thinking */
+  react(mood) { const e = $('.mentor .eagle'); if (!e || !Lesson.cur) return; const w = document.createElement('div'); w.innerHTML = Art.eagle(mood, Lesson.cur.rank, document.documentElement.dataset.stage === '2'); const n = w.firstChild; n.classList.add('pop'); e.replaceWith(n); },
   paint() {
     const L = Lesson.cur; const s = L.steps[L.i]; const total = L.steps.length;
     const night = document.documentElement.dataset.stage === '2';
@@ -762,7 +821,8 @@ const Lesson = {
     L.ok = recap || !Lesson.blocking(s); L.simpleShown = false;
     let h = '<div class="lhead"><button class="x" data-l="exit" aria-label="خروج">' + ic('x', 22) + '</button><div class="bar"><i style="width:' + Math.round(L.max / total * 100) + '%"></i></div><small class="muted">' + (L.i + 1) + '/' + total + '</small></div>';
     if (back) h += '<div class="revbar"><span>👀 خطوة سابقة<span class="wide"> · تقدّمك محفوظ</span></span><button class="btn sm" data-l="resume">⏩ ارجع لمكاني</button></div>';
-    if (L.i === 0) h += '<h2 style="margin:0 0 6px">' + esc(L.l.title) + '</h2>';
+    if (L.resumed && !back) { h += '<div class="revbar"><span>⏸️ أكملنا من حيث توقفت</span><button class="btn sm sec" data-l="restart">من البداية</button></div>'; }
+    if (L.i === 0 || L.resumed) h += '<h2 style="margin:0 0 6px">' + esc(L.l.title) + '</h2>';
     const mood = s.mood || (s.t === 'say' ? 'idle' : 'think');
     const text = s.m || s.q || '';
     if (text) h += '<div class="mentor">' + Art.eagle(mood, L.rank, night) + '<div class="bubble">' + md(text) + '<div id="simple"></div></div></div>';
@@ -775,11 +835,12 @@ const Lesson = {
     root.onclick = e => {
       const b = e.target.closest('[data-l]'); if (!b) return;
       const a = b.dataset.l;
-      if (a === 'exit') { if (L.max === 0 || confirm('تخرج من الدرس؟ ستبدأه من جديد لاحقاً.')) App.go('unit/' + L.u.id); }
+      if (a === 'exit') { Lesson.savePos(L); if (L.max > 0 && !App.preview) toast('⏸️ حفظت مكانك في الدرس'); App.go('unit/' + L.u.id); }
+      if (a === 'restart') { Snd.click(); L.i = L.max = 0; L.errs = 0; L.solved = {}; L.resumed = 0; Lesson.savePos(L, true); Lesson.paint(); return; }
       if (a === 'back') { if (L.i > 0) { Snd.click(); L.i--; Lesson.paint(); window.scrollTo(0, 0); } return; }
       if (a === 'resume') { Snd.click(); L.i = L.max; Lesson.paint(); window.scrollTo(0, 0); return; }
       if (a === 'simple') { Snd.click(); if (!L.simpleShown) { L.simpleShown = true; if (!recap) Kid.lessonHint(L.key); } $('#simple').innerHTML = '<div class="simpler">' + md(s.s) + '</div>'; }
-      if (a === 'next') { if (!L.ok) { Lesson.nudge(); return; } Snd.click(); if (L.i < total - 1) { L.i++; if (L.i > L.max) L.max = L.i; Lesson.paint(); window.scrollTo(0, 0); } else Lesson.finish(); }
+      if (a === 'next') { if (!L.ok) { Lesson.nudge(); return; } Snd.click(); if (L.i < total - 1) { L.i++; if (L.i > L.max) { L.max = L.i; L.resumed = 0; Lesson.savePos(L); } Lesson.paint(); window.scrollTo(0, 0); } else Lesson.finish(); }
     };
   },
   /* the player pressed «next» before finishing the exercise: show where to look instead of ignoring the tap */
@@ -792,9 +853,12 @@ const Lesson = {
     const qid = L.key + '.' + (s.qi != null ? s.qi : L.i), at = L.i;
     return {
       done(msg) { L.ok = true; L.solved[at] = 1; const b = $('#nextBtn'); if (b) { b.disabled = false; b.classList.remove('wait'); b.setAttribute('aria-disabled', 'false'); b.focus({ preventScroll: true }); } if (msg) Lesson.fb(true, msg); },
-      wrong(tag) { Kid.lessonWrong(L.key, tag || s.tag); },
+      wrong(tag) { L.errs++; L.combo = 0; Kid.lessonWrong(L.key, tag || s.tag); Lesson.react('think'); },
       fb: Lesson.fb, qid,
-      card(ok) { Kid.addCard(qid, ok); },
+      card(ok) {
+        Kid.addCard(qid, ok); Lesson.react('happy'); if (!ok) return;
+        L.combo++; if ([3, 5, 8, 12].includes(L.combo)) { Snd.combo(L.combo); const c = document.createElement('div'); c.className = 'combo'; c.innerHTML = '<b>' + L.combo + '</b> صحيحة متتالية!'; document.body.appendChild(c); setTimeout(() => c.remove(), 1700); }
+      },
       medal(id) { if (Kid.medal(id)) toast('🏅 ربحت ميدالية: ' + MEDALS[id].n); },
       hint() { Kid.lessonHint(L.key); }
     };
@@ -819,13 +883,15 @@ const Lesson = {
   },
   finishIn() {
     const L = Lesson.cur; const first = Kid.lessonDone(L.key, L.l.title);
+    Lesson.savePos(L, true);
+    const asked = L.steps.some(x => Lesson.blocking(x)); const perf = asked && !L.errs && !App.preview && Kid.give('pf.' + L.key, 3);
     if (L.l.medal) Kid.medal(L.l.medal);
     if (L.u.project && L.u.lessons.every(x => Kid.get().L[L.u.id + '.' + x.id] && Kid.get().L[L.u.id + '.' + x.id].d)) { if (Kid.flag(L.u.id === 'final' ? 'final' : 'p_' + L.u.id) && L.u.doneMedal) Kid.medal(L.u.doneMedal); }
     const D = App.derive(); const gain = D.xp - L.xpBefore;
     const idx = L.u.lessons.indexOf(L.l); const nx = L.u.lessons[idx + 1];
     const night = document.documentElement.dataset.stage === '2';
     App.lessonKey = null; App.celeOK = true;
-    $('#lesson').innerHTML = '<div style="text-align:center;padding-top:30px">' + Art.eagle('happy', D.rank, night).replace('class="eagle"', 'class="eagle" style="width:150px"') + '<h1>أحسنت!</h1><p>أنهيت درس «' + esc(L.l.title) + '»</p>' + (gain > 0 ? '<p class="big-num"><bdi>+' + gain + ' XP</bdi></p>' : '<p class="muted">راجعت الدرس مرة أخرى. ممتاز!</p>') +
+    $('#lesson').innerHTML = '<div style="text-align:center;padding-top:30px">' + Art.eagle('happy', D.rank, night).replace('class="eagle"', 'class="eagle" style="width:210px"') + '<h1>أحسنت!</h1><p>أنهيت درس «' + esc(L.l.title) + '»</p>' + (gain > 0 ? '<p class="big-num"><bdi>+' + gain + ' XP</bdi></p>' : '<p class="muted">راجعت الدرس مرة أخرى. ممتاز!</p>') + (perf ? '<p class="perf">🎯 بلا أي خطأ! ' + Art.plumeIcon(22) + ' +3</p>' : '') +
       '<div class="row" style="justify-content:center">' + (nx ? '<a class="btn" href="#/lesson/' + L.u.id + '/' + nx.id + '">الدرس التالي</a>' : (!L.u.project ? '<a class="btn gold" href="#/test/' + L.u.id + '">اختبار الإتقان</a>' : '<a class="btn gold" href="#/map">الرحلة</a>')) + '<a class="btn sec" href="#/unit/' + L.u.id + '">قائمة الدروس</a></div></div>';
     if (first) { Snd.win(); confetti(70); }
     setTimeout(App.checkCele, 900);
@@ -948,11 +1014,11 @@ const Test = {
     if (sc === 100 && firstTry) Kid.medal('perfect');
     const D = App.derive(); const gain = D.xp - T.xpBefore;
     App.celeOK = true;
-    const idx = C.units.indexOf(T.u); const nu = C.units[idx + 1];
+    const idx = C.units.indexOf(T.u); const nu = T.u.side ? null : C.units.slice(idx + 1).find(x => !x.side); const isle = C.units.find(x => x.side && x.after === T.u.id);
     const tags = uniq(T.wrong.filter(Boolean));
     let h = '<div style="text-align:center;padding-top:24px">' + Art.eagle(pass ? 'happy' : 'think', D.rank).replace('class="eagle"', 'class="eagle" style="width:140px"') +
       '<h1>' + (pass ? (wasPassed ? 'ممتاز مرة أخرى!' : 'أتقنت الوحدة!') : 'اقتربت!') + '</h1><p class="big-num">' + sc + '%</p><div class="stars big">' + '★'.repeat(sc >= 100 ? 3 : sc >= 90 ? 2 : sc >= 80 ? 1 : 0) + '<i>' + '★'.repeat(3 - (sc >= 100 ? 3 : sc >= 90 ? 2 : sc >= 80 ? 1 : 0)) + '</i></div><p>' + T.right + ' من ' + T.qs.length + ' إجابات صحيحة</p>' + (gain > 0 ? '<p><b style="color:var(--gold)"><bdi>+' + gain + ' XP</bdi></b></p>' : '');
-    if (pass) h += !wasPassed && nu ? '<p>فُتحت لك الوحدة التالية: <b>' + esc(nu.title) + '</b> 🔓</p><a class="btn gold" href="#/unit/' + nu.id + '">ادخلها الآن</a>' : '<a class="btn" href="#/map">الرحلة</a>';
+    if (pass) h += !wasPassed && nu ? '<p>فُتحت لك الوحدة التالية: <b>' + esc(nu.title) + '</b> 🔓</p><a class="btn gold" href="#/unit/' + nu.id + '">ادخلها الآن</a>' + (isle ? '<p style="margin-top:14px">🏝️ وظهرت على الخريطة جزيرة: <b>' + esc(isle.title) + '</b></p>' : '') : '<a class="btn" href="#/map">الرحلة</a>';
     else h += '<p>تحتاج 80% على الأقل. لا بأس! راجع هذه الأفكار ثم حاول مرة أخرى:</p>' + (tags.length ? '<div class="tagbox" style="justify-content:center">' + tags.map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>' : '') + '<div class="row" style="justify-content:center"><a class="btn" href="#/test/' + T.u.id + '">حاول مرة أخرى</a><a class="btn sec" href="#/unit/' + T.u.id + '">راجع الدروس</a></div>';
     h += '</div>';
     $('#test').innerHTML = h;
@@ -964,9 +1030,10 @@ const Test = {
 /* ---------- Spaced review ---------- */
 const Review = {
   due() { const k = Kid.get(), t = dayKey(); return Object.keys(k.R).filter(q => QIDX[q] && k.R[q].due <= t).sort((a, b) => k.R[a].due < k.R[b].due ? -1 : 1); },
-  start() {
+  start(mode) {
     let qs = Review.due().slice(0, 6), quick = false;
-    if (!qs.length) { quick = true; qs = shuffle(Object.keys(Kid.get().R).filter(q => QIDX[q])).slice(0, 3); }
+    if (mode === 'm') { const R = Kid.get().R; qs = Object.keys(R).filter(q => QIDX[q] && R[q].b <= 1 && (R[q].w || R[q].b === 0)).sort((a, b) => R[b].u - R[a].u).slice(0, 6); }
+    if (!qs.length) { quick = true; qs = shuffle(Object.keys(Kid.get().R).filter(q => QIDX[q])).slice(0, 5); }
     if (!qs.length) return { html: '<div class="card" style="text-align:center;margin-top:30px">' + Art.eagle('happy', 0).replace('class="eagle"', 'class="eagle" style="width:110px"') + '<h2>لا أسئلة للمراجعة بعد</h2><p>ابدأ أول درس، وستعود إليك أسئلته هنا بعد أيام لتثبّتها في ذاكرتك.</p><a class="btn" href="#/map">الرحلة</a></div>' };
     Review.cur = { qs, i: 0, right: 0, quick };
     App.celeOK = false;
@@ -978,7 +1045,7 @@ const Review = {
     root.innerHTML = '<div class="lhead"><button class="x" data-r="exit" aria-label="خروج">' + ic('x', 22) + '</button><div class="bar"><i style="width:' + Math.round(R.i / R.qs.length * 100) + '%"></i></div><small class="muted">' + (R.i + 1) + '/' + R.qs.length + '</small></div><p class="muted" style="margin:0">🧠 ' + (R.quick ? 'تحدٍّ سريع' : 'مراجعة: هل تتذكّر؟') + '</p><h2>' + md(s.q || s.m) + '</h2>' + (s.code ? '<pre class="hexv">' + esc(s.code) + '</pre>' : '') +
       (s.t === 'in' ? '<form class="row" style="flex-wrap:nowrap" id="rf"><input class="inp' + (s.ltr ? ' mono' : '') + '" ' + (s.ltr ? 'dir="ltr"' : '') + ' autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn">تأكيد</button></form>' : '<div class="opts">' + shuffle(s.o.map((x, i) => i)).map(i => '<button class="opt" data-i="' + i + '">' + md(s.o[i]) + '</button>').join('') + '</div>') +
       '<div id="fb"></div><div class="lfoot"><button class="btn wait" id="rn" aria-disabled="true">' + (R.i === R.qs.length - 1 ? 'إنهاء' : 'التالي') + '</button></div>';
-    const answer = ok => { if (answered) return; answered = true; if (ok) R.right++; if (!R.quick) Kid.review(qid, ok); Lesson.fb(ok, ok ? 'تتذكّرها! ممتاز' : 'لا بأس، ستعود إليك غداً. ' + (s.t === 'in' ? 'الإجابة: <span class="mono">' + esc([].concat(s.a)[0]) + '</span>' : 'الصحيح: ' + md(s.o[s.a])), s.why); { const rn = $('#rn'); rn.classList.remove('wait'); rn.setAttribute('aria-disabled', 'false'); } };
+    const answer = ok => { if (answered) return; answered = true; if (ok) R.right++; if (!R.quick) Kid.review(qid, ok); else if (ok) Kid.rx(); Lesson.fb(ok, ok ? 'تتذكّرها! ممتاز' : 'لا بأس، ستعود إليك غداً. ' + (s.t === 'in' ? 'الإجابة: <span class="mono">' + esc([].concat(s.a)[0]) + '</span>' : 'الصحيح: ' + md(s.o[s.a])), s.why); { const rn = $('#rn'); rn.classList.remove('wait'); rn.setAttribute('aria-disabled', 'false'); } };
     root.onclick = e => {
       const b = e.target.closest('.opt'); if (b && !answered) { const i = +b.dataset.i; b.classList.add(i === s.a ? 'right' : 'wrong'); answer(i === s.a); }
       if (e.target.closest('[data-r="exit"]')) App.go('today');

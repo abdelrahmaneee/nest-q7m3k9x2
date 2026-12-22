@@ -51,7 +51,7 @@ const CoachUI = {
     if (!CoachUI.sel || (CoachUI.sel !== '*' && !Prof.one(CoachUI.sel))) CoachUI.sel = ps[0] ? ps[0].id : null;
     if (CoachUI.firstView !== false) { CoachUI.firstView = false; if (Help.pending().length) CoachUI.tab = 'help'; }
     const hn = Help.pending().length;
-    const tabs = [['help', '🙋 المساعدة' + (hn ? ' <b class="hdot inl">' + hn + '</b>' : '')], ['day', 'الأيام'], ['prog', 'التقدّم'], ['ctl', 'التحكّم'], ['msg', 'الرسائل والتحدي'], ['ply', 'اللاعبون'], ['data', 'البيانات']];
+    const tabs = [['help', '🙋 المساعدة' + (hn ? ' <b class="hdot inl">' + hn + '</b>' : '')], ['rep', 'تقرير الأسبوع'], ['day', 'الأيام'], ['prog', 'التقدّم'], ['ctl', 'التحكّم'], ['msg', 'الرسائل والتحدي'], ['ply', 'اللاعبون'], ['data', 'البيانات']];
     let h = '<div class="row" style="justify-content:space-between;margin-top:10px"><h1 style="margin:0">لوحة المدرب</h1><span class="row" style="gap:6px"><button class="btn sm gold" id="ctest">🧪 حساب الاختبار</button><button class="btn sm sec" id="clk">' + ic('lock', 18) + 'قفل والخروج</button></span></div><p class="muted" style="margin:0;font-size:.85em">تُقفل وحدها عند الخروج منها أو بعد 3 دقائق بلا نشاط.</p>';
     h += '<div class="ctabs">' + tabs.map(t => '<button data-ct="' + t[0] + '" aria-pressed="' + (CoachUI.tab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
     if (['day', 'prog', 'ctl'].includes(CoachUI.tab)) {
@@ -99,6 +99,8 @@ const CoachUI = {
     };
   },
   t_help() { return Help.coachTab(); },
+  t_rep() { return Fly.coachTab(); },
+  m_rep() { Fly.mountCoach(); },
   mount() {
     if (CoachUI.tab === 'help') Help.mountCoach();
     $$('[data-ct]').forEach(b => b.onclick = () => { CoachUI.tab = b.dataset.ct; App.render(); });
@@ -216,7 +218,7 @@ const CoachUI = {
   t_ply() {
     const ps = Prof.list(); const c = Coach.get(); const goal = (c.goal && c.goal.n) || 400;
     let h = '<div class="card"><h3 style="margin-top:0">🧒 اللاعبون</h3><p class="muted">كل لاعب له اسم وكلمة مرور بسيطة. تُحفظ كلمة المرور في قاعدة البيانات <b>مشفّرة كبصمة (Hash)</b>، ولا يمكن لأحد قراءتها، ولا تظهر في كود الموقع.</p><p class="muted">زر <b>🏆 في المنافسة / 📚 خارج المنافسة</b>: لمن يريد التعلّم فقط (مثل أحد الوالدين). يتعلّم كل شيء وتتابع تقدّمه هنا، لكن نقاطه لا تدخل لوحة الأبطال ولا الهدف المشترك ولا التاج.</p>' +
-      (ps.length ? '<table class="t"><tbody>' + ps.map(p => { const D = App.derive(p.id); return '<tr><td>' + Art.eagle('happy', D.rank, false, App.lookOf(Kid.of(p.id), false)).replace('class="eagle"', 'class="eagle" style="width:44px;vertical-align:middle"') + ' <b>' + esc(p.name) + '</b><br><small class="muted">' + esc(RANKS[D.rank].n) + ' · <bdi>' + D.xp + ' XP</bdi></small></td><td><button class="btn sm ' + (p.nc ? 'gold' : 'sec') + '" data-nc="' + p.id + '">' + (p.nc ? '📚 خارج المنافسة' : '🏆 في المنافسة') + '</button> <button class="btn sm sec" data-ren="' + p.id + '">تغيير الاسم</button> <button class="btn sm sec" data-pw="' + p.id + '">كلمة مرور جديدة</button> <button class="btn sm bad" data-del="' + p.id + '">حذف</button></td></tr>'; }).join('') + '</tbody></table>' : '<p>لا يوجد لاعبون بعد.</p>') +
+      (ps.length ? '<table class="t"><tbody>' + ps.map(p => { const D = App.derive(p.id); return '<tr><td>' + Art.eagle('happy', D.rank, false, App.lookOf(Kid.of(p.id), false)).replace('class="eagle"', 'class="eagle" style="width:44px;vertical-align:middle"') + ' <b>' + esc(p.name) + '</b><br><small class="muted">' + esc(RANKS[D.rank].n) + ' · <bdi>' + D.xp + ' XP</bdi></small></td><td><button class="btn sm ' + (p.nc ? 'gold' : 'sec') + '" data-nc="' + p.id + '">' + (p.nc ? '📚 خارج المنافسة' : '🏆 في المنافسة') + '</button> <button class="btn sm sec" data-teach="' + p.id + '">🧑‍🏫 علّم أخاه</button> <button class="btn sm sec" data-ren="' + p.id + '">تغيير الاسم</button> <button class="btn sm sec" data-pw="' + p.id + '">كلمة مرور جديدة</button> <button class="btn sm bad" data-del="' + p.id + '">حذف</button></td></tr>'; }).join('') + '</tbody></table>' : '<p>لا يوجد لاعبون بعد.</p>') +
       (Prof.freeId() && ps.length < 4 ? '<button class="btn" id="cadd" style="margin-top:8px">＋ إضافة لاعب</button>' : '') + '</div>';
     h += '<div class="card"><h3 style="margin-top:0">🤝 هدف الإخوة المشترك (أسبوعياً)</h3><p class="muted">إذا جمعوا معاً هذا العدد من النقاط في الأسبوع، يحصل كل من شارك على +30 XP. يشجّعهم على التعاون لا التنافس فقط.</p><div class="row"><input class="inp mono" id="cgoal" type="number" min="100" step="50" value="' + goal + '" style="width:140px"><button class="btn sec" id="cgs">حفظ</button>' + (ps.length > 1 ? '<a class="btn sec" href="#/league" id="clg">🏆 لوحة الأبطال</a>' : '') + '</div></div>';
     return h;
@@ -224,6 +226,7 @@ const CoachUI = {
   m_ply() {
     const ask = (title, fields, cb) => { const m = modal('<h2>' + title + '</h2>' + fields.map((f, i) => '<input class="inp" id="mf' + i + '" ' + (f.pw ? 'type="password" autocomplete="new-password"' : '') + ' placeholder="' + esc(f.ph) + '" style="margin:6px 0">').join('') + '<p id="mfm" style="color:var(--bad);font-weight:800;min-height:1.3em;margin:0"></p><div class="row"><button class="btn" id="mfok">حفظ</button><button class="btn sec" data-close>إلغاء</button></div>'); $('#mfok', m.el).onclick = async () => { const v = fields.map((f, i) => $('#mf' + i, m.el).value.trim()); const err = await cb(v); if (err) $('#mfm', m.el).textContent = err; else { m.close(); toast('تم ✅'); App.render(); } }; };
     $$('[data-nc]').forEach(b => b.onclick = () => { const p = Prof.one(b.dataset.nc); Prof.set(b.dataset.nc, { nc: p.nc ? 0 : 1 }); toast(p.nc ? '🏆 عاد إلى المنافسة' : '📚 صار خارج المنافسة'); App.render(); });
+    $$('[data-teach]').forEach(b => b.onclick = () => { const id = b.dataset.teach, k = Kid.of(id), t = 'te.' + dayKey(); if (k.F[t]) { toast('كافأته اليوم من قبل'); return; } Kid.mergeInto(id, Object.assign(emptyKid(), { g: k.g || 0, M: { teacher: now() } })); Kid.giveTo(id, t, 15); toast('🧑‍🏫 وصلته 15 ريشة وميدالية المعلّم'); });
     $$('[data-ren]').forEach(b => b.onclick = () => ask('تغيير الاسم', [{ ph: 'الاسم الجديد' }], async v => { if (!v[0]) return 'اكتب اسماً'; Prof.set(b.dataset.ren, { name: v[0] }); const k = Kid.of(b.dataset.ren); k.name = v[0]; k.nameU = now(); Kid.mergeInto(b.dataset.ren, k); Sync.schedule(); }));
     $$('[data-pw]').forEach(b => b.onclick = () => ask('كلمة مرور جديدة لـ' + esc(Prof.one(b.dataset.pw).name), [{ ph: 'كلمة المرور الجديدة', pw: 1 }, { ph: 'أعد كتابتها', pw: 1 }], async v => { if (v[0].length < 4) return '4 أحرف على الأقل'; if (v[0] !== v[1]) return 'غير متطابقتين'; await Prof.setPw(b.dataset.pw, v[0]); }));
     $$('[data-del]').forEach(b => b.onclick = () => {
