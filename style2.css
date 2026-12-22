@@ -226,3 +226,20 @@ body[data-r="lesson"] .lfoot,body[data-r="test"] .lfoot,body[data-r="review"] .l
 .toast{width:max-content;max-width:min(92vw,520px)}
 .trail{padding-top:34px}
 .pick svg.fic,.picks svg.fic{width:18px;height:18px;display:inline-block;vertical-align:-3px;margin:0}
+
+/* tester tools and gallery */
+.tbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 8px;padding:5px 10px;border:2px dashed color-mix(in srgb,var(--gold) 60%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--gold) 10%,var(--card));font-size:.9em}
+.tbar .sp{flex:1}.tbar select{flex:1;min-width:110px;max-width:220px;font:inherit;padding:6px 8px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.lab h2{margin-top:0}.lab h3{margin:14px 0 8px}
+.labg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.labc{border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:6px;text-align:center;font:inherit;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+button.labc{cursor:pointer}button.labc:hover{border-color:var(--primary2)}button.labc:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.labc svg{width:72px;height:72px}.labc small{font-size:.8em;line-height:1.35}.labc.nt{background:#101A33;color:#E7EEFF;border-color:#2A3A63}
+.labg .eagle *{animation:none!important}
+.labix details{border-bottom:1px solid var(--line);padding:4px 0}.labix summary{cursor:pointer;padding:8px 0}.labix .row{padding:4px 0 10px}
+.labv{display:grid;grid-template-columns:1fr;padding:8px 0;border-bottom:1px solid var(--line)}.labv>div{display:flex;gap:10px}.labv svg{width:88px;height:auto}
+.labnav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.lab{scroll-margin-top:70px}
+@media (max-width:480px){.fly .flname{font-size:.86em;overflow:visible;text-overflow:clip;white-space:normal;line-height:1.2}}
+@media (max-width:480px){.bubble .mdpre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.78em;padding:8px}}
+/* phones: a lesson bubble that holds a code block takes the full width, with the mentor above it */
+@media (max-width:560px){.mentor:has(.mdpre){flex-direction:column;gap:0}.mentor:has(.mdpre) .eagle{width:78px;height:78px;margin:-4px 0 2px}.mentor:has(.mdpre) .bubble{width:100%}.mentor:has(.mdpre) .bubble:before,.mentor:has(.mdpre) .bubble:after{display:none}}

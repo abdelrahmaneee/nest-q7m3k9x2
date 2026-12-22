@@ -160,7 +160,7 @@ const Prof = (() => {
     get: () => p,
     list() { return PIDS.filter(id => p.list[id] && !p.list[id].hide && !p.list[id].del).map(id => Object.assign({ id }, p.list[id])); },
     /* players in the brothers' competition (a learner such as a parent can stay out of it) */
-    comp() { return Prof.list().filter(x => !x.nc); },
+    comp() { return App.lgDemo || Prof.list().filter(x => !x.nc); },
     one: id => (p.list[id] && !p.list[id].del) ? p.list[id] : null,
     mergeIn(x) { const m = mergeProf(p, x); const ch = !same(m, p); p = m; LS.set(K_PROF, p); if (ch) ls.forEach(f => f()); return ch; },
     replace(x) { p = migrateProf(x); LS.set(K_PROF, p); ls.forEach(f => f()); },
@@ -178,7 +178,7 @@ const Prof = (() => {
 const Kid = (() => {
   const cache = {}; const ls = [];
   const key = id => K_KID + '_' + id;
-  function of(id) { if (!id) return emptyKid(); if (id === 'demo') return tmp.demo || (tmp.demo = emptyKid()); if (!cache[id]) cache[id] = migrateKid(LS.get(key(id), null)); return cache[id]; }
+  function of(id) { if (!id) return emptyKid(); if (id === 'demo' || /^x\d$/.test(id)) return tmp[id] || (tmp[id] = emptyKid()); if (!cache[id]) cache[id] = migrateKid(LS.get(key(id), null)); return cache[id]; }
   let pid = SS.get('oqab_pid'); if (pid && !Prof.one(pid)) pid = null;
   const tmp = {};
   let s = of(pid);

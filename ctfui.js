@@ -73,7 +73,7 @@ const CTFTools = {
 const CTF = {
   t0: 0,
   trackOf(id) { return C.ctf.find(c => c.id === id); },
-  isOpen(ch) { const k = Kid.get(); if (ch.need) return !!(k.T[ch.need] && k.T[ch.need].p) || (Kid.pid() === 'kt' && !!Dev.get().testOpen); const list = C.ctf.filter(c => c.track === ch.track); const i = list.indexOf(ch); return i === 0 || !!(k.C[list[i - 1].id] && k.C[list[i - 1].id].d); },
+  isOpen(ch) { const k = Kid.get(); if (App.tester()) return true; if (ch.need) return !!(k.T[ch.need] && k.T[ch.need].p); const list = C.ctf.filter(c => c.track === ch.track); const i = list.indexOf(ch); return i === 0 || !!(k.C[list[i - 1].id] && k.C[list[i - 1].id].d); },
   hub(D) {
     if (!D.stage2) { setTimeout(() => App.go('map')); return {}; }
     const k = Kid.get(); const pts = D.solved.reduce((s, id) => s + (CTF.trackOf(id) || { pts: 0 }).pts, 0);
@@ -100,7 +100,7 @@ const CTF = {
     h += '<div id="after">' + (solved ? CTF.afterHtml(ch) : '') + '</div>';
     return {
       html: h, mount() {
-        CTF.mountEnv(ch, $('#env'));
+        CTF.mountEnv(ch, $('#env')); if (App.tester() && !solved) Expo.flagBar(ch);
         const f = $('#ff'); f.onsubmit = e => {
           e.preventDefault(); const v = $('input', f).value.trim(); if (!v) return;
           const ok = [ch.flag].concat(ch.alt || []).some(x => x.toLowerCase().replace(/\s/g, '') === v.toLowerCase().replace(/\s/g, ''));
@@ -135,7 +135,7 @@ const CTF = {
     });
   },
   next() {
-    const D = App.derive(); if (!(D.coreDone >= D.core) && !App.preview) { setTimeout(() => App.go('ctf')); return {}; }
+    const D = App.derive(); if (!(D.coreDone >= D.core) && !App.preview && !App.tester()) { setTimeout(() => App.go('ctf')); return {}; }
     let h = '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/ctf">' + ic('back', 18) + 'الأعلام</a></div>';
     h += '<div class="hero">' + Art.eagle('happy', 6, true) + '<div class="bubble"><b>أنهيت عُقاب كله! 🏆</b><br>أنت الآن جاهز للساحات الحقيقية. هذه مواقع <b>قانونية وآمنة</b> صُنعت خصيصاً ليتدرّب فيها الناس على الاختراق، وكل ما فيها مسموح.</div></div>';
     h += '<div class="card"><h2 style="margin-top:0">1️⃣ أكاديمية CyLab للأمن (picoCTF سابقاً)</h2><p>من جامعة <b>كارنيغي ميلون</b> الأمريكية، وهي أشهر ساحة تدريب للطلاب في العالم. مجانية تماماً، وفيها مئات التحديات من نفس أنواع ما حللته هنا: <b>General Skills</b> (مهارات عامة) و <b>Cryptography</b> (تشفير) و <b>Web Exploitation</b> (ثغرات الويب) و <b>Forensics</b> (تحقيق).</p>' +

@@ -205,7 +205,7 @@ const App = {
     const lessonsDone = {}; for (const key in k.L) if (k.L[key].d) lessonsDone[key] = 1;
     const fly = pid ? Fly.state(pid) : null; const streak = fly ? fly.streak : 0;
     let rank = 0; RANKS.forEach((r, i) => { if (xp >= r.x) rank = i; });
-    const st = {}; const testAll = pid === 'kt' && Dev.get().testOpen;
+    const st = {}; const testAll = pid === 'kt' && !Dev.get().testLock;
     const passedOf = (u) => u.project ? !!(k.X['p_' + u.id] || (u.id === 'final' && k.X.final)) : !!(k.T[u.id] && k.T[u.id].p);
     units.forEach((u, i) => {
       /* side islands open after their own parent unit and never block the main road */
@@ -231,8 +231,10 @@ const App = {
     for (const id in k.C) if (k.C[id].d) { const ch = C.ctf.find(x => x.id === id); if (ch) np += Math.max(Math.round(ch.pts / 2), ch.pts - 15 * (k.C[id].h || 0)); }
     return { xp, week, rank, streak, active, st, stage2, solved, lessonsDone, crowns, king, np, fly, core: C.ctf.filter(c => !c.bonus).length, coreDone: solved.filter(id => !(C.ctf.find(c => c.id === id) || {}).bonus).length };
   },
-  pname(pid) { return pid === 'kt' ? 'المختبِر 🧪' : pid === 'demo' ? 'لاعب جديد' : ((Prof.one(pid) || {}).name || ''); },
-  titleOf(k) { const t = TITLES.find(x => x[0] === ((k && k.look && k.look.title) || 't0')); const ok = t && (!t[2] || (k.M && k.M[t[2].medal])); return ok ? t[1] : TITLES[0][1]; },
+  /* the tester account («حساب المختبِر»): sees every lesson, costume, reward and screen; nothing it does leaves this device */
+  tester() { return Kid.pid() === 'kt' && !App.preview && !Dev.get().testLock; },
+  pname(pid) { return /^x\d$/.test(pid) ? Kid.of(pid).name : pid === 'kt' ? 'المختبِر 🧪' : pid === 'demo' ? 'لاعب جديد' : ((Prof.one(pid) || {}).name || ''); },
+  titleOf(k) { const t = TITLES.find(x => x[0] === ((k && k.look && k.look.title) || 't0')); const ok = t && (!t[2] || (k.M && k.M[t[2].medal]) || (App.tester() && k === Kid.get())); return ok ? t[1] : TITLES[0][1]; },
   /* medals that come from totals rather than one lesson */
   autoMedals() {
     if (!Kid.live() || App.amBusy) return; App.amBusy = true;
@@ -266,7 +268,7 @@ const App = {
   },
   look(night) { if (night == null) night = document.documentElement.dataset.stage === '2'; return App.lookOf(Kid.get(), night); },
   lookOpen(req, D) {
-    if (!req) return true;
+    if (!req || App.tester()) return true;
     if (req.crown && ((D.crowns || 0) >= req.crown || D.king)) return true;
     if (req.xp != null) return D.xp >= req.xp;
     if (req.np != null) return (D.np || 0) >= req.np;
@@ -291,7 +293,8 @@ const App = {
   applyStage() {
     const d = App.derive(); const pid = Kid.pid(); const r = document.documentElement;
     const sn = App.seen();
-    const s2 = !!pid && d.stage2 && !!(sn && sn.stage2) || (App.preview && d.stage2);
+    let s2 = !!pid && d.stage2 && !!(sn && sn.stage2) || (App.preview && d.stage2);
+    if (App.tester()) s2 = Dev.get().testStage === '2' || ['ctf', 'ctfc', 'next', 'night'].includes((App.route || [])[0]);
     if (s2) r.dataset.stage = '2'; else delete r.dataset.stage;
     const k = Kid.get(); const l1 = App.lookOf(k, false), l2 = App.lookOf(k, true);
     if (pid && !s2 && l1.th !== 'sky') r.dataset.th = l1.th; else delete r.dataset.th; // day colours never mix with the dark stage
@@ -315,9 +318,9 @@ const App = {
     if (!r.length) r = ['map'];
     if (r[0] !== 'coach') { CoachUI.open = false; CoachUI.firstView = true; }
     if (r[0] === 'who' && Kid.pid() && Kid.get().pledge && !App.preview) { Kid.use(null); }
-    App.route = r;
+    App.route = r; if (Fly.sim && !['lab', 'fly', 'today'].includes(r[0])) Fly.sim = null;
     const D = App.applyStage();
-    const views = { night: Views.night, who: Views.who, newplayer: Views.newplayer, map: Views.map, unit: Views.unit, lesson: Views.lesson, test: Views.test, today: Views.today, review: Views.review, typing: Views.typing, glossary: Views.glossary, me: Views.me, look: Views.look, league: Views.league, coach: CoachUI.view, coachsetup: CoachUI.setup, ctf: Views.ctf, ctfc: Views.ctfc, next: Views.next, weekly: Views.weekly, fly: Fly.page, cards: Fly.cards, mistakes: Fly.mistakes, duel: Fly.duel };
+    const views = { night: Views.night, who: Views.who, newplayer: Views.newplayer, map: Views.map, unit: Views.unit, lesson: Views.lesson, test: Views.test, today: Views.today, review: Views.review, typing: Views.typing, glossary: Views.glossary, me: Views.me, look: Views.look, league: Views.league, coach: CoachUI.view, coachsetup: CoachUI.setup, ctf: Views.ctf, ctfc: Views.ctfc, next: Views.next, lab: (r, D) => Expo.view(r, D), weekly: Views.weekly, fly: Fly.page, cards: Fly.cards, mistakes: Fly.mistakes, duel: Fly.duel };
     const v = views[r[0]] || Views.map;
     const app = $('#app'); document.body.dataset.r = r[0];
     const out = v(r, D) || {};
@@ -340,7 +343,7 @@ const App = {
       '<span class="chip c-xp" title="نقاط الخبرة">' + ic('star', 18) + '<span id="t-xp">' + D.xp + '</span></span>' +
       '<a class="chip c-fe" href="#/look" title="ريشات ذهبية">' + Art.plumeIcon(18) + '<span id="t-fe">' + Fly.bal(Kid.get()) + '</span></a>' +
       '<button class="me-chip" data-act="switch" title="تبديل اللاعب">' + Art.eagle('idle', D.rank, night, null, { head: 1 }) + '<span class="nm">' + esc(App.pname(Kid.pid())) + '</span>' + (D.king ? ' <span class="crown">👑</span>' : '') + '</button></header>' +
-      (Kid.pid() === 'kt' && !App.preview ? '<div class="card" style="background:var(--warn-bg);padding:8px 12px;margin:4px 0;font-size:.9em">🧪 <b>حساب الاختبار:</b> محفوظ على هذا الجهاز فقط، ولا يدخل في المنافسة. <span class="row" style="display:inline-flex;gap:6px;margin-top:4px"><button class="btn sm sec" data-act="t-open">' + (Dev.get().testOpen ? '🔒 أعد القفل الطبيعي' : '🔓 افتح كل شيء') + '</button><button class="btn sm sec" data-act="t-reset">↺ ابدأ من الصفر</button></span></div>' : '') +
+      (Kid.pid() === 'kt' && !App.preview ? '<div class="tbar">🧪 <b>حساب المختبِر</b><span class="sp"></span>' + (App.route[0] === 'lab' ? '' : '<a class="btn sm sec" href="#/lab">🎁 المعرض</a>') + (App.tester() ? '<button class="btn sm sec" data-act="t-stage">' + (night ? '☀️ نهار' : '🌙 ليل') + '</button>' : '<button class="btn sm gold" data-act="t-open">🔓 افتح كل شيء</button>') + '</div>' : '') +
       '<div class="sync" id="sync"></div>';
   },
   paintTop() { const D = App.derive(); const a = $('#t-xp'), b = $('#t-streak'); if (a) a.textContent = D.xp; if (b) b.textContent = D.streak; const f = $('#t-fe'); if (f) f.textContent = Fly.bal(Kid.get()); },
@@ -356,6 +359,7 @@ const App = {
     const items = [['map', 'map', 'الرحلة'], ['today', 'sun', 'اليوم']];
     if (D.stage2) items.push(['ctf', 'flag', 'الأعلام']);
     if (Prof.comp().length > 1) items.push(['league', 'cup', 'الأبطال']);
+    if (App.tester()) items.push(['lab', 'eye', 'المعرض']);
     items.push(['me', 'hat', 'ملفي'], ['coach', 'lock', 'المدرب']);
     const map = { unit: 'map', ctfc: 'ctf', next: 'ctf', weekly: 'today', glossary: 'me', look: 'me', cards: 'me', fly: 'today', mistakes: 'today', duel: 'today' };
     const c = map[cur] || cur;
@@ -377,8 +381,9 @@ const App = {
       case 'preview-off': App.endPreview(); break;
       case 'cert': Cert.make(+v); break;
       case 'link': Views.linkDialog(); break;
-      case 't-open': Dev.set('testOpen', !Dev.get().testOpen); toast(Dev.get().testOpen ? 'فُتح كل شيء لحساب الاختبار 🔓' : 'عاد القفل الطبيعي 🔒'); App.render(); break;
-      case 't-reset': { const m = modal('<h2>ابدأ من الصفر؟</h2><p>يُمسح كل تقدّم حساب الاختبار على هذا الجهاز.</p><div class="row"><button class="btn bad" id="tr1">نعم</button><button class="btn sec" data-close>لا</button></div>'); $('#tr1', m.el).onclick = () => { m.close(); Kid.reset('kt'); const d = Dev.get(); Object.keys(d.seen || {}).forEach(x => { if (x.startsWith('kt')) delete d.seen[x]; }); Dev.set('testOpen', false); Kid.use('kt'); Kid.setName('المختبِر'); App.go('newplayer'); }; break; }
+      case 't-stage': Dev.set('testStage', Dev.get().testStage === '2' ? '1' : '2'); App.render(); break;
+      case 't-open': Dev.set('testLock', !Dev.get().testLock); toast(!Dev.get().testLock ? 'فُتح كل شيء لحساب الاختبار 🔓' : 'عاد القفل الطبيعي 🔒'); App.render(); break;
+      case 't-reset': { const m = modal('<h2>ابدأ من الصفر؟</h2><p>يُمسح كل تقدّم حساب الاختبار على هذا الجهاز.</p><div class="row"><button class="btn bad" id="tr1">نعم</button><button class="btn sec" data-close>لا</button></div>'); $('#tr1', m.el).onclick = () => { m.close(); Kid.reset('kt'); const d = Dev.get(); Object.keys(d.seen || {}).forEach(x => { if (x.startsWith('kt')) delete d.seen[x]; }); Dev.set('testLock', false); Kid.use('kt'); Kid.setName('المختبِر'); Kid.pledge(); App.go('lab'); }; break; }
       case 'switch': if (App.preview) { App.endPreview(); break; } modal('<h2>تبديل اللاعب</h2><p>تريد الخروج ليلعب أخوك؟ تقدّمك محفوظ.</p><div class="row"><button class="btn" id="swy">نعم، خروج</button><button class="btn sec" data-close>لا</button></div>').el.querySelector('#swy').onclick = () => { $('.modal').remove(); Kid.use(null); App.go('who'); }; break;
     }
   },
@@ -399,7 +404,7 @@ const App = {
     const openLooks = () => { const o = {}; ['s1', 's2'].forEach(st => App.lookItems(st).forEach(x => { if (x[3] && App.lookOpen(x[3], D)) o[st + '.' + x[0] + '.' + x[1]] = 1; })); return o; };
     if (!d.seen[sk]) { d.seen[sk] = { rank: D.rank, medals: Object.assign({}, k.M), stage2: D.stage2, crowns: D.crowns, looks: openLooks() }; Dev.save(); return; }
     const s = d.seen[sk]; const q = [];
-    if (!s.looks) { s.looks = openLooks(); Dev.save(); }
+    if (!s.looks || App.tester()) { s.looks = openLooks(); if (App.tester()) s.stage2 = D.stage2; Dev.save(); }
     for (const m in k.M) if (!s.medals[m] && MEDALS[m]) q.push(['medal', m]);
     if (D.rank > s.rank) q.push(['rank', D.rank]);
     if (D.rank < s.rank) { s.rank = D.rank; Dev.save(); }
@@ -418,7 +423,7 @@ const App = {
     const el = document.createElement('div'); el.className = 'cele';
     const finish = () => {
       el.remove(); App.celeOn = false;
-      if (preview) { App.applyStage(); App.go('coach'); App.render(); return; }
+      if (preview) { App.applyStage(); if (Kid.pid() === 'kt' && !CoachUI.open) { App.paintTop(); return; } App.go('coach'); App.render(); return; }
       const s = (Dev.get().seen || {})[App.seenKey()];
       if (s) { if (kind === 'medal') s.medals[val] = 1; else if (kind === 'rank') s.rank = val; else if (kind === 'stage2') s.stage2 = true; else if (kind === 'crown') s.crowns = val; else if (kind === 'look') s.looks[val] = 1; Dev.save(); }
       /* on a finished lesson/test screen only the top bar is refreshed: a full render would restart that lesson */
@@ -508,7 +513,7 @@ const Views = {
   },
   newplayer() {
     const st = App.np || { step: Kid.pid() ? 2 : 0 }; App.np = st;
-    if (Kid.pid() && st.step < 2) st.step = 2;
+    if (Kid.pid() && st.step < 2 && !App.tester()) st.step = 2;
     let h = '<div style="padding-top:16px">';
     if (st.step === 0) {
       h += '<div style="text-align:center">' + Art.eagle('happy', 0, false, { cos: 'classic', col: 'natural' }).replace('class="eagle"', 'class="eagle" style="width:230px"') + '<h1>أهلاً بك! أنا عُقاب</h1></div>' +
@@ -538,7 +543,7 @@ const Views = {
         const ag = $('#agree'); if (ag) ag.onchange = () => { $('#agreeBtn').disabled = !ag.checked; };
         $$('[data-n]').forEach(b => b.onclick = async () => {
           const n = +b.dataset.n;
-          if (n === 2) {
+          if (n === 2 && !App.tester()) {
             const name = $('#npn').value.trim(), p1 = $('#npp1').value, p2 = $('#npp2').value, msg = $('#npm');
             if (!name) { msg.textContent = 'اكتب اسمك'; return; }
             if (Prof.list().some(p => p.name === name)) { msg.textContent = 'هذا الاسم موجود. اختر اسماً آخر'; return; }
@@ -582,7 +587,7 @@ const Views = {
     let h = '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/me">' + ic('back', 18) + 'ملفي</a></div><h1>👕 خزانتي</h1><p class="muted">اختر شكل عُقاب وألوانه، وألوان صفحتك. أزياء جديدة تُفتح كلما تقدّمت.</p>';
     h += '<div class="stagebox">' + Art.scene({ h: 220 }) + '<div class="two">' + Art.eagle('happy', D.rank, false) + (D.stage2 ? Art.eagle('happy', D.rank, true) : '') + '</div></div>' + Fly.shop();
     const curT = (Kid.get().look && Kid.get().look.title) || 't0';
-    h += '<div class="card"><h3 style="margin-top:0">🏷️ لقبي <small class="muted">(يظهر تحت اسمك)</small></h3><div class="tagbox">' + TITLES.map(t => { const open = !t[2] || !!Kid.get().M[t[2].medal]; return '<button class="tag' + (curT === t[0] ? ' sel' : '') + '" data-title="' + t[0] + '" data-open="' + (open ? 1 : 0) + '" data-req="' + esc(t[2] ? 'يُفتح بميدالية «' + MEDALS[t[2].medal].n + '»' : '') + '">' + (open ? '' : '🔒 ') + esc(t[1]) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="card"><h3 style="margin-top:0">🏷️ لقبي <small class="muted">(يظهر تحت اسمك)</small></h3><div class="tagbox">' + TITLES.map(t => { const open = !t[2] || !!Kid.get().M[t[2].medal] || App.tester(); return '<button class="tag' + (curT === t[0] ? ' sel' : '') + '" data-title="' + t[0] + '" data-open="' + (open ? 1 : 0) + '" data-req="' + esc(t[2] ? 'يُفتح بميدالية «' + MEDALS[t[2].medal].n + '»' : '') + '">' + (open ? '' : '🔒 ') + esc(t[1]) + '</button>'; }).join('') + '</div></div>';
     if (D.stage2) h += Views.lookPickers(true, D) + '<details class="card" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:800">🌞 زيّ المرحلة الأولى <small class="muted">(يظهر في لوحة الأبطال)</small></summary>' + Views.lookPickers(false, D, true) + '</details>';
     else h += Views.lookPickers(false, D);
     h += D.stage2 ? '' : '<div class="card"><h3 style="margin-top:0">🌙 الخزانة الليلية</h3><p class="muted" style="margin:0">أزياء وألوان خاصة بالمرحلة الثانية (النينجا، صاحب القلنسوة، السايبورغ، الظل...). تُفتح مع صيد الأعلام.</p></div>';
@@ -598,6 +603,7 @@ const Views = {
   },
   /* ---------- family league ---------- */
   league(r, D) {
+    if (r[1] === 'demo' && App.tester() && !App.lgDemo) { App.lgDemo = Expo.demoTeam(); try { const o = Views.league(r, D); return { html: '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/lab">' + ic('back', 18) + 'المعرض</a><span class="pill warn">أسماء وأرقام مثال</span></div>' + o.html }; } finally { App.lgDemo = null; } }
     const lg = App.league(); if (lg.ps.length < 2) { setTimeout(() => App.go('map')); return {}; }
     const rows = lg.ps.map(p => { const d = App.derive(p.id); return { p, d, w: lg.thisWeek[p.id] || 0, k: Kid.of(p.id) }; }).sort((a, b) => b.w - a.w);
     const max = Math.max(50, ...rows.map(x => x.w));
@@ -694,7 +700,7 @@ const Views = {
     let prevDone = true;
     u.lessons.forEach((l, i) => {
       const key = u.id + '.' + l.id, L = k.L[key]; const done = !!(L && L.d);
-      const open = prevDone || (s.ov === 'open');
+      const open = prevDone || (s.ov === 'open') || App.tester();
       h += '<a class="unit ' + (done ? 'done' : open ? 'cur' : 'locked') + '" href="' + (open ? '#/lesson/' + u.id + '/' + l.id : 'javascript:void 0') + '"><div class="ic num">' + (done ? ic('check', 26) : (i + 1)) + '</div><div class="tx"><b>' + esc(l.title) + '</b><small>' + (done ? ((k.F || {})['pf.' + key] ? '🎯 بلا أخطاء · يمكنك إعادته' : 'أنهيته · أعده بلا أخطاء لتربح 3 ريشات') : Lesson.pos(key, l) ? '⏸️ توقفت عند الخطوة ' + (Lesson.pos(key, l).i + 1) + ' من ' + l.steps.length : open ? (l.mins || 10) + ' دقائق تقريباً' : '🔒 أنهِ الدرس السابق') + '</small></div></a>';
       prevDone = done;
     });
@@ -702,7 +708,7 @@ const Views = {
     if (!u.project) {
       const allDone = s.ld === s.total;
       h += '<div class="card" style="text-align:center"><h2>🏅 اختبار الإتقان</h2><p>' + (s.passed ? 'أتقنت هذه الوحدة! أفضل نتيجة: <b>' + s.best + '%</b>' : 'تحتاج <b>80%</b> لتفتح الوحدة التالية.' + (s.best ? ' أفضل نتيجة حتى الآن: ' + s.best + '%' : '')) + '</p>' +
-        (allDone || s.ov === 'open' ? '<a class="btn ' + (s.passed ? 'sec' : 'gold') + '" href="#/test/' + u.id + '">' + (s.passed ? 'أعد الاختبار' : 'ابدأ الاختبار') + '</a>' : '<p class="muted">🔒 أنهِ كل الدروس أولاً</p>') + '</div>';
+        (allDone || s.ov === 'open' || App.tester() ? '<a class="btn ' + (s.passed ? 'sec' : 'gold') + '" href="#/test/' + u.id + '">' + (s.passed ? 'أعد الاختبار' : 'ابدأ الاختبار') + '</a>' : '<p class="muted">🔒 أنهِ كل الدروس أولاً</p>') + '</div>';
     }
     return { html: h };
   },
@@ -753,7 +759,7 @@ const Views = {
     return null;
   },
   weekly() {
-    const c = Coach.get(); if (!c.wk) { setTimeout(() => App.go('today')); return {}; }
+    const c = { wk: Coach.get().wk || (App.tester() ? { id: 'lab', title: 'مثال: تحدّي الأسبوع', body: 'هنا يظهر التحدي الذي تكتبه أنت من لوحة المدرب.\nمثلاً: اشرح لأمك ما هو التحقق بخطوتين، ثم اكتب ماذا قالت.' } : null) }; if (!c.wk) { setTimeout(() => App.go('today')); return {}; }
     const w = Kid.get().W[c.wk.id];
     return {
       html: '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/today">' + ic('back', 18) + 'اليوم</a></div><div class="card"><h1>🏆 ' + esc(c.wk.title) + '</h1><p style="white-space:pre-wrap">' + esc(c.wk.body || '') + '</p><label><b>إجابتك أو ما فعلته:</b></label><textarea class="inp" id="wa" rows="5">' + esc(w ? w.ans : '') + '</textarea><button class="btn gold wide" id="ws" style="margin-top:10px">أرسل لأخي</button></div>',
@@ -783,8 +789,8 @@ const Views = {
       h += '<h3 style="border-inline-start:6px solid ' + DOMAINS[dm][1] + ';padding-inline-start:10px;border-radius:3px">' + DOMAINS[dm][0] + '</h3><div class="medals">' + ms.map(m => '<div class="medal ' + (k.M[m] ? '' : 'no') + '">' + Art.medal(MEDALS[m].ic, DOMAINS[dm][1], !!k.M[m]) + '<b>' + esc(MEDALS[m].n) + '</b><small>' + esc(MEDALS[m].how) + '</small></div>').join('') + '</div>';
     }
     h += '<div class="sec-h"><h2>الشهادات</h2></div><div class="card">' +
-      (k.X.p_final2 ? '<button class="btn gold" data-act="cert" data-v="1">' + ic('dl', 20) + 'شهادة المرحلة الأولى (PDF)</button>' : '<p class="muted">🔒 شهادة المرحلة الأولى: بعد المشروع الكبير الثاني.</p>') +
-      (D.coreDone >= D.core && C.ctf.length ? ' <button class="btn gold" data-act="cert" data-v="2">' + ic('dl', 20) + 'شهادة المرحلة الثانية (PDF)</button>' : '<p class="muted">🔒 شهادة المرحلة الثانية: بعد التقاط كل الأعلام.</p>') + '</div>';
+      (k.X.p_final2 || App.tester() ? '<button class="btn gold" data-act="cert" data-v="1">' + ic('dl', 20) + 'شهادة المرحلة الأولى (PDF)</button>' : '<p class="muted">🔒 شهادة المرحلة الأولى: بعد المشروع الكبير الثاني.</p>') +
+      ((D.coreDone >= D.core && C.ctf.length) || App.tester() ? ' <button class="btn gold" data-act="cert" data-v="2">' + ic('dl', 20) + 'شهادة المرحلة الثانية (PDF)</button>' : '<p class="muted">🔒 شهادة المرحلة الثانية: بعد التقاط كل الأعلام.</p>') + '</div>';
     h += '<div class="sec-h"><h2>الإعدادات</h2></div><div class="card"><div class="row"><button class="btn sec" data-act="sound">' + ic(d.sound ? 'sound' : 'mute', 20) + (d.sound ? 'الصوت يعمل' : 'الصوت مكتوم') + '</button><button class="btn sec" data-act="big">' + (d.big ? 'خط عادي' : 'خط كبير') + '</button><button class="btn sec" data-act="link">🔗 ' + (d.fam ? 'رمز الربط: <span class="mono">' + esc(d.fam) + '</span>' : 'إضافة رمز الربط') + '</button></div><p class="muted" style="font-size:.85em;margin-top:10px">رقم هذا الجهاز: <span class="mono">' + esc(d.id) + '</span></p></div>';
     return { html: h };
   },
@@ -820,6 +826,7 @@ const Lesson = {
     const back = L.i < L.max, recap = back || !!L.solved[L.i];
     L.ok = recap || !Lesson.blocking(s); L.simpleShown = false;
     let h = '<div class="lhead"><button class="x" data-l="exit" aria-label="خروج">' + ic('x', 22) + '</button><div class="bar"><i style="width:' + Math.round(L.max / total * 100) + '%"></i></div><small class="muted">' + (L.i + 1) + '/' + total + '</small></div>';
+    if (App.tester()) h += Expo.lessonBar(L);
     if (back) h += '<div class="revbar"><span>👀 خطوة سابقة<span class="wide"> · تقدّمك محفوظ</span></span><button class="btn sm" data-l="resume">⏩ ارجع لمكاني</button></div>';
     if (L.resumed && !back) { h += '<div class="revbar"><span>⏸️ أكملنا من حيث توقفت</span><button class="btn sm sec" data-l="restart">من البداية</button></div>'; }
     if (L.i === 0 || L.resumed) h += '<h2 style="margin:0 0 6px">' + esc(L.l.title) + '</h2>';
@@ -827,11 +834,12 @@ const Lesson = {
     const text = s.m || s.q || '';
     if (text) h += '<div class="mentor">' + Art.eagle(mood, L.rank, night) + '<div class="bubble">' + md(text) + '<div id="simple"></div></div></div>';
     h += '<div id="stage"></div><div id="fb"></div>';
-    h += '<div class="lfoot">' + (L.i > 0 ? '<button class="btn sec bk" data-l="back" aria-label="الخطوة السابقة" title="الخطوة السابقة">→<span class="wide"> السابق</span></button>' : '') + (s.s ? '<button class="btn sec" data-l="simple">' + ic('bulb', 20) + '<span class="wide">اشرح لي بطريقة أبسط</span><span class="narrow">اشرح أبسط</span></button>' : '') + '<button class="btn' + (L.ok ? '' : ' wait') + '" data-l="next" id="nextBtn" aria-disabled="' + (L.ok ? 'false' : 'true') + '">' + (L.i === total - 1 ? 'أنهيت الدرس!' : 'التالي') + '</button></div>';
+    h += '<div class="lfoot">' + (L.i > 0 ? '<button class="btn sec bk" data-l="back" aria-label="الخطوة السابقة" title="الخطوة السابقة">→<span class="wide"> السابق</span></button>' : '') + (s.s ? '<button class="btn sec" data-l="simple">' + ic('bulb', 20) + '<span class="wide">اشرح لي بطريقة أبسط</span><span class="narrow">اشرح أبسط</span></button>' : '') + '<button class="btn' + (L.ok || App.tester() ? '' : ' wait') + '" data-l="next" id="nextBtn" aria-disabled="' + (L.ok ? 'false' : 'true') + '">' + (L.i === total - 1 ? 'أنهيت الدرس!' : 'التالي') + '</button></div>';
     const root = $('#lesson'); root.innerHTML = h;
     const stage = $('#stage');
     const api = recap ? Lesson.quietApi(L) : Lesson.api(s, L);
     try { if (recap && Steps.recap(s, stage)) { } else Steps.render(s, stage, api, L); } catch (e) { App.err((e && e.message) || e); stage.innerHTML = '<div class="feedback bad">حدث خطأ في هذا الجزء. اضغط التالي.</div>'; api.done(); }
+    root.onchange = e => { if (e.target.id !== 'tjump') return; L.i = L.max = +e.target.value; L.solved = {}; Lesson.paint(); window.scrollTo(0, 0); };
     root.onclick = e => {
       const b = e.target.closest('[data-l]'); if (!b) return;
       const a = b.dataset.l;
@@ -840,7 +848,9 @@ const Lesson = {
       if (a === 'back') { if (L.i > 0) { Snd.click(); L.i--; Lesson.paint(); window.scrollTo(0, 0); } return; }
       if (a === 'resume') { Snd.click(); L.i = L.max; Lesson.paint(); window.scrollTo(0, 0); return; }
       if (a === 'simple') { Snd.click(); if (!L.simpleShown) { L.simpleShown = true; if (!recap) Kid.lessonHint(L.key); } $('#simple').innerHTML = '<div class="simpler">' + md(s.s) + '</div>'; }
-      if (a === 'next') { if (!L.ok) { Lesson.nudge(); return; } Snd.click(); if (L.i < total - 1) { L.i++; if (L.i > L.max) { L.max = L.i; L.resumed = 0; Lesson.savePos(L); } Lesson.paint(); window.scrollTo(0, 0); } else Lesson.finish(); }
+      if (a === 't-sol') { Expo.solve(s, $('#stage')); return; }
+      if (a === 't-fin') { Lesson.finish(); return; }
+      if (a === 'next') { if (!L.ok && !App.tester()) { Lesson.nudge(); return; } Snd.click(); if (L.i < total - 1) { L.i++; if (L.i > L.max) { L.max = L.i; L.resumed = 0; Lesson.savePos(L); } Lesson.paint(); window.scrollTo(0, 0); } else Lesson.finish(); }
     };
   },
   /* the player pressed «next» before finishing the exercise: show where to look instead of ignoring the tap */
@@ -991,7 +1001,7 @@ const Test = {
     if (s.t === 'in') h += '<form class="row" style="flex-wrap:nowrap" id="tf"><input class="inp' + (s.ltr ? ' mono' : '') + '" ' + (s.ltr ? 'dir="ltr"' : '') + ' autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="اكتب إجابتك"><button class="btn">تأكيد</button></form>';
     else h += '<div class="opts">' + shuffle(s.o.map((x, i) => i)).map(i => '<button class="opt" data-i="' + i + '">' + md(s.o[i]) + '</button>').join('') + '</div>';
     h += '<div id="fb"></div><div class="lfoot"><button class="btn wait" id="tn" aria-disabled="true">' + (T.i === T.qs.length - 1 ? 'النتيجة' : 'التالي') + '</button></div>';
-    const root = $('#test'); root.innerHTML = h;
+    const root = $('#test'); root.innerHTML = h; if (App.tester()) Expo.testBar(root);
     const answer = (ok, el) => {
       if (T.answered) return; T.answered = true;
       if (ok) T.right++; else T.wrong.push(s.tag || '');

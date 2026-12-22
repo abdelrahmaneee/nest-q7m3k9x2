@@ -58,7 +58,8 @@ const Fly = {
     const ti = Fly.dayInfo(k, today, xp[today]); const fl = Fly.floor(won(today)); const lvl = Fly.lvl(alt);
     const off = Fly.isOff(pid, today);
     const nextLoss = off || start > today || ti.active || shields > 0 ? 0 : Math.min(Fly.LOSS[Math.min(idle + 1, 4)], Math.max(0, alt - fl));
-    return { alt, lvl, layer: Math.min(4, Math.floor((lvl - 1) / 2)), shields, prog, debt, before, idle, back, streak, floor: fl, peak, hist, gainToday, today: ti, off, nextLoss, lastShield, waiting: start > today };
+    const out = { alt, lvl, layer: Math.min(4, Math.floor((lvl - 1) / 2)), shields, prog, debt, before, idle, back, streak, floor: fl, peak, hist, gainToday, today: ti, off, nextLoss, lastShield, waiting: start > today };
+    return Fly.sim && pid === 'kt' ? Object.assign(out, Fly.sim) : out;
   },
   floor: n => Math.min(50, 10 + n * 2),
   lvl: a => Math.min(10, Math.floor(a / 10) + 1),
@@ -97,7 +98,7 @@ const Fly = {
 
   /* gives every reward that is due (each one has a fixed id, so it can never be paid twice) */
   settle() {
-    if (!Kid.live() || Fly.busy) return; const k = Kid.get(); if (!k.pledge) return; Fly.busy = true;
+    if (!Kid.live() || Fly.busy || Fly.sim) return; const k = Kid.get(); if (!k.pledge) return; Fly.busy = true;
     try {
       const pid = Kid.pid(), t = dayKey(), got = []; const give = (id, n, why, quiet) => { if (k.F && k.F[id]) return; Kid.give(id, n); if (!quiet) got.push([n, why]); };
       const fresh = !Object.keys(k.F || {}).length; let hello = 0;
@@ -163,15 +164,21 @@ const Fly = {
     const pid = Kid.pid(), s = App.seen(); if (!s) return; const t = dayKey();
     if (Fly.hello && !s.v3) {
       s.v3 = 1; Dev.save(); const n = Fly.hello; Fly.hello = 0;
-      if (Object.keys(Kid.get().L).length > 1) { modal('<div class="mhero">' + Art.eagle('happy', 3, false, App.lookOf(Kid.get(), false)) + '</div><h2 style="text-align:center">كبرتُ يا ' + esc(App.pname(pid)) + '!</h2><p>نبت لي ريش جديد، وعندي أخبار:</p><ul class="news"><li>🕊️ <b>مستوى الطيران:</b> نرتفع معاً كل يوم نتعلّم فيه، وننزل إذا غبنا.</li><li>' + Art.plumeIcon(20) + ' <b>ريشات ذهبية:</b> تشتري بها إضافات من خزانتك. هديتك الآن: <b>' + n + '</b>.</li><li>👾 <b>خصم كل أسبوع:</b> تهزمه مع أخيك.</li><li>🏝️ <b>جزر جديدة</b> على الخريطة.</li></ul><p class="muted">كل ما أنجزته محفوظ كما هو.</p><button class="btn wide" data-close>هيا نطير!</button>', { onClose: () => App.render() }); return; }
+      if (Object.keys(Kid.get().L).length > 1) { Fly.newsModal(pid, n); return; }
     } else if (!s.v3) { s.v3 = 1; Dev.save(); }
     if (s.wb === t) return; const S = Fly.state(pid); if (S.debt < 1 || S.today.active) return; s.wb = t; Dev.save();
+    Fly.backModal(S);
+  },
+  newsModal(pid, n) {
+    modal('<div class="mhero">' + Art.eagle('happy', 3, false, App.lookOf(Kid.get(), false)) + '</div><h2 style="text-align:center">كبرتُ يا ' + esc(App.pname(pid)) + '!</h2><p>نبت لي ريش جديد، وعندي أخبار:</p><ul class="news"><li>🕊️ <b>مستوى الطيران:</b> نرتفع معاً كل يوم نتعلّم فيه، وننزل إذا غبنا.</li><li>' + Art.plumeIcon(20) + ' <b>ريشات ذهبية:</b> تشتري بها إضافات من خزانتك. هديتك الآن: <b>' + n + '</b>.</li><li>👾 <b>خصم كل أسبوع:</b> تهزمه مع أخيك.</li><li>🏝️ <b>جزر جديدة</b> على الخريطة.</li></ul><p class="muted">كل ما أنجزته محفوظ كما هو.</p><button class="btn wide" data-close>هيا نطير!</button>', { onClose: () => App.render() });
+  },
+  backModal(S) {
     const a = Fly.lvl(S.before);
     modal('<div class="mhero">' + Art.eagle('sad', 3, false, App.lookOf(Kid.get(), false)) + '</div><h2 style="text-align:center">اشتقتُ إليك!</h2><p style="text-align:center">في غيابك هبّت الريح، ف' + (a > S.lvl ? 'نزلنا من المستوى <b>' + a + '</b> إلى <b>' + S.lvl + '</b>.' : 'نزلنا ' + S.debt + ' درجات.') + '</p><div class="card rescue"><b>🛟 مهمة الإنقاذ</b><p style="margin:4px 0 0">أنجز مهام اليوم الثلاث، فنستعيد <b>' + Math.ceil(S.debt / 2) + '</b> درجة دفعة واحدة، فوق ما نكسبه اليوم.</p></div><p class="muted" style="text-align:center">دروسك وميدالياتك كلها في مكانها.</p><a class="btn wide" href="#/today" data-close>أنقِذ مستواي</a>');
   },
 
   /* ---------- accessories in the wardrobe ---------- */
-  owns(k, a) { return a === 'none' || !a || !!(k.B && k.B['a.' + a]); },
+  owns(k, a) { return a === 'none' || !a || (App.tester() && k === Kid.get()) || !!(k.B && k.B['a.' + a]); },
   shop() {
     const k = Kid.get(), bal = Fly.bal(k), cur = (App.look(false) || {}).acc || 'none'; const L = App.look();
     return '<div class="card"><h3 style="margin-top:0">إضافات <small class="muted">تُلبس فوق أي زيّ</small></h3><p class="nextlook">' + Art.plumeIcon(20) + ' معك <b>' + cnt(bal, Fly.F_FE) + '</b>. تربحها من مهام اليوم، ومن الدروس بلا أخطاء، ومن إتقان الوحدات.</p><div class="picks">' + Object.keys(Art.ACC).map(a => { const own = Fly.owns(k, a), pr = Art.ACC[a][1]; return '<button class="pick' + (cur === a ? ' on' : '') + (own ? '' : bal >= pr ? ' can' : ' lock') + '" data-acc="' + a + '">' + Art.eagle('idle', 3, document.documentElement.dataset.stage === '2', { cos: L.cos, col: L.col, acc: a }) + '<br>' + Art.ACC[a][0] + (own ? '' : '<small class="need">' + Art.plumeIcon(15) + pr + '</small>') + '</button>'; }).join('') + '</div></div>';
@@ -199,14 +206,14 @@ const Fly = {
   cards(r, D) {
     const K = C.cards || {}; const k = Kid.get(); const us = C.units.filter(u => K[u.id]); const have = us.filter(u => D.st[u.id].passed).length;
     let h = '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/me">' + ic('back', 18) + 'ملفي</a></div><h1>بطاقات المعرفة</h1><p class="muted">كل وحدة تتقنها تمنحك بطاقة فيها خلاصتها. نجومك في الاختبار تحدّد معدنها: برونز، ثم فضة، ثم ذهب. عندك <b>' + have + '</b> من ' + us.length + '.</p><div class="kcards">';
-    us.forEach(u => { const s = D.st[u.id], on = s.passed, g = ['b', 'b', 's', 'g'][s.stars] || 'b'; h += '<div class="kc ' + (on ? 'k-' + g : 'off') + '"><div class="kci">' + (on ? u.icon : '❔') + '</div><b>' + esc(u.title) + '</b>' + (on ? '<ul>' + K[u.id].map(x => '<li>' + md(x) + '</li>').join('') + '</ul><div class="stars">' + '★'.repeat(s.stars) + '<i>' + '★'.repeat(3 - s.stars) + '</i></div>' : '<p class="muted">أتقن الوحدة لتكشفها</p>') + '</div>'; });
+    us.forEach(u => { const s = D.st[u.id], on = s.passed || App.tester(), g = s.passed ? ['b', 'b', 's', 'g'][s.stars] || 'b' : 'bsg'[us.indexOf(u) % 3]; h += '<div class="kc ' + (on ? 'k-' + g : 'off') + '"><div class="kci">' + (on ? u.icon : '❔') + '</div><b>' + esc(u.title) + '</b>' + (on ? '<ul>' + K[u.id].map(x => '<li>' + md(x) + '</li>').join('') + '</ul><div class="stars">' + '★'.repeat(s.stars) + '<i>' + '★'.repeat(3 - s.stars) + '</i></div>' : '<p class="muted">أتقن الوحدة لتكشفها</p>') + '</div>'; });
     return { html: h + '</div>' };
   },
 
   /* ---------- duel: two brothers, one device, questions both have studied ---------- */
   duel() {
-    const me = Kid.pid(), foes = Prof.comp().filter(p => p.id !== me); if (!foes.length || !Prof.comp().some(p => p.id === me)) { setTimeout(() => App.go('today')); return {}; }
-    const pool = id => Object.keys(QIDX).filter(q => { const { s, u, l } = QIDX[q]; if (s.t !== 'q' || s.code || s.o.length < 2 || /توقّع|في الصورة|أعلاه/.test(s.q || '')) return false; return [me, id].every(p => { const K = Kid.of(p); return l ? K.L[u.id + '.' + l.id] && K.L[u.id + '.' + l.id].d : K.T[u.id] && K.T[u.id].p; }); });
+    const me = Kid.pid(), T = App.tester(), foes = T ? Expo.demoTeam().slice(0, 1) : Prof.comp().filter(p => p.id !== me); if (!foes.length || (!T && !Prof.comp().some(p => p.id === me))) { setTimeout(() => App.go('today')); return {}; }
+    const pool = id => Object.keys(QIDX).filter(q => { const { s, u, l } = QIDX[q]; if (s.t !== 'q' || s.code || s.o.length < 2 || /توقّع|في الصورة|أعلاه/.test(s.q || '')) return false; return T || [me, id].every(p => { const K = Kid.of(p); return l ? K.L[u.id + '.' + l.id] && K.L[u.id + '.' + l.id].d : K.T[u.id] && K.T[u.id].p; }); });
     const st = Fly.du && Fly.du.me === me ? Fly.du : (Fly.du = { me, on: 0 });
     if (!st.on) {
       return { html: '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/today">' + ic('back', 18) + 'اليوم</a></div><h1>مبارزة العُقبان</h1><div class="card" style="text-align:center"><p>اجلسا معاً أمام هذا الجهاز. لكل واحد <b>5 أسئلة</b> بالتناوب، من دروس أنهيتماها كلاكما. كلاكما يربح <b>5 ريشات</b> مرة في اليوم، والفائز يربح 3 أخرى.</p></div><div class="players">' + foes.map(p => '<button class="player" data-f="' + p.id + '">' + Art.eagle('idle', 2, false, App.lookOf(Kid.of(p.id), false)) + '<b>' + esc(p.name) + '</b><small class="muted">' + (pool(p.id).length >= 10 ? 'تحدَّه!' : 'تحتاجان دروساً مشتركة أكثر') + '</small></button>').join('') + '</div>',
@@ -216,7 +223,7 @@ const Fly = {
     const board = '<div class="dboard">' + [0, 1].map(i => '<div class="' + (st.i % 2 === i && st.i < 10 ? 'on' : '') + '">' + Art.eagle(st.i >= 10 ? (st.sc[i] >= st.sc[1 - i] ? 'happy' : 'idle') : st.i % 2 === i ? 'think' : 'idle', 2, false, lk[i]) + '<b>' + esc(names[i]) + '</b><span class="big-num">' + st.sc[i] + '</span></div>').join('<em>ضد</em>') + '</div>';
     if (st.i >= 10) {
       const w = st.sc[0] === st.sc[1] ? -1 : st.sc[0] > st.sc[1] ? 0 : 1; const t = dayKey(), pair = [me, st.foe].sort().join('');
-      if (!App.preview && !st.paid) { st.paid = 1; [me, st.foe].forEach((p, i) => { const id = 'du.' + t + '.' + pair; if (!(Kid.of(p).F || {})[id]) Kid.giveTo(p, id, 5 + (w === i ? 3 : 0)); }); }
+      if (!App.preview && !T && !st.paid) { st.paid = 1; [me, st.foe].forEach((p, i) => { const id = 'du.' + t + '.' + pair; if (!(Kid.of(p).F || {})[id]) Kid.giveTo(p, id, 5 + (w === i ? 3 : 0)); }); }
       return { html: '<h1 style="text-align:center">' + (w < 0 ? 'تعادل رائع!' : 'الفائز: ' + esc(names[w]) + '!') + '</h1>' + board + '<p style="text-align:center">تصافحا، فكلاكما تعلّم اليوم. وصلت ريشاتكما.</p><div class="row" style="justify-content:center"><button class="btn" id="dag">مبارزة أخرى</button><a class="btn sec" href="#/today">اليوم</a></div>', mount() { Snd.fanfare(); confetti(120); $('#dag').onclick = () => { Fly.du = null; App.render(); }; } };
     }
     const { s, u } = QIDX[st.qs[st.i]];

@@ -105,7 +105,7 @@ const CoachUI = {
     if (CoachUI.tab === 'help') Help.mountCoach();
     $$('[data-ct]').forEach(b => b.onclick = () => { CoachUI.tab = b.dataset.ct; App.render(); });
     $$('[data-ks]').forEach(b => b.onclick = () => { CoachUI.sel = b.dataset.ks; CoachUI.day = null; App.render(); });
-    $('#ctest').onclick = () => { CoachUI.open = false; Kid.use('kt'); if (!Kid.get().name) Kid.setName('المختبِر'); App.go(Kid.get().pledge ? 'map' : 'newplayer'); };
+    $('#ctest').onclick = () => { CoachUI.open = false; Kid.use('kt'); if (!Kid.get().name) Kid.setName('المختبِر'); Kid.pledge(); App.go('lab'); };
     $('#clk').onclick = () => { CoachUI.open = false; App.go(Kid.pid() ? 'map' : 'who'); App.render(); };
     const m = CoachUI['m_' + CoachUI.tab]; if (m) m();
   },
