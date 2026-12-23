@@ -131,8 +131,8 @@ const Expo = {
       xor(el) { ['سر', 'سري', 'أسرار'].forEach(v => type($1('#xm', el), v)); },
       async sign(el, w, ok) { hit('#sgs', el); await until(() => /وُقّعت/.test($1('#sgr', el).textContent)); hit('#sgv', el); await until(() => /صحيح/.test($1('#sgr', el).textContent)); $1('#sgm', el).value += '!'; hit('#sgv', el); await until(ok); },
       ransom(el) { hit('#rb', el); hit('#rh', el); hit('#rr', el); },
-      async js(el, w, ok) { $1('textarea', el).value = w.sol; hit('[data-j="run"]', el); await until(ok, 40); },
-      async web(el, w, ok) { const b = $1('#wsol', el); b.click(); hit('#wrun', el); await until(ok, 40); }
+      async js(el, w, ok) { await zz(400); $1('textarea', el).value = w.sol; hit('[data-j="run"]', el); await until(ok, 40); },
+      async web(el, w, ok) { await zz(400); const b = $1('#wsol', el); b.click(); hit('#wrun', el); await until(ok, 40); }
     };
   })(),
   testBar(root) {

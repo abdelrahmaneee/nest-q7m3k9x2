@@ -411,7 +411,7 @@ table.t th{color:var(--muted);font-size:.85em}
 .story .sm{line-height:1.9;min-height:3em}
 
 /* ---- live labs ---- */
-.lab .lgoals{display:grid;gap:4px;margin-bottom:10px;font-size:.93em}.lab .lgoals .ok{opacity:.6}
+.lab .lgoals{display:grid;gap:4px;margin-bottom:10px;font-size:.93em}.lab .lgoals .ok{opacity:.78}
 .lab .lstat{margin:8px 0;padding:8px 10px;border-radius:12px;background:var(--bg2);line-height:1.9}
 .lab .lmsg{min-height:1.6em;margin:6px 0;font-weight:700}
 .lab .lrow{display:flex;align-items:center;gap:8px;margin:6px 0}.lab .lrow input[type=range]{flex:1;accent-color:var(--primary)}
