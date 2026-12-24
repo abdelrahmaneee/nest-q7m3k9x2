@@ -85,7 +85,7 @@ const MEDALS = {
   comeback: { n: 'العائد بقوة', ic: '🛟', d: 'fly', how: 'أكمل مهمة إنقاذ' },
   perfect10: { n: 'عين لا تخطئ', ic: '🎯', d: 'fly', how: '10 دروس بلا أي خطأ' },
   quests30: { n: 'صقر المهام', ic: '🪶', d: 'fly', how: 'أنجز 30 مهمة صقور' },
-  boss4: { n: 'هازم الخصوم', ic: '👾', d: 'team', how: 'اهزم 4 خصوم أسبوعيين' },
+  boss4: { n: 'قاهر الخصوم', ic: '👾', d: 'team', how: 'اهزم 4 خصوم أسبوعيين' },
   duo3: { n: 'يد واحدة', ic: '🤝', d: 'team', how: 'أنجز 3 مهام مع أخيك' },
   sharp5: { n: 'عين لا تُخدع', ic: '📩', d: 'safe', how: 'أحسن التصرّف في 5 رسائل مفاجئة' },
   duel5: { n: 'فارس المبارزات', ic: '⚔️', d: 'team', how: 'خُض 5 مبارزات' },
@@ -555,7 +555,7 @@ const Views = {
         '<p>داخل عُقاب كل شيء وهمي وآمن: الطرفية، والشبكة، والمواقع. جرّب فيها ما تشاء.</p>' +
         '<p>وإذا رأيت شيئاً غريباً في موقع حقيقي، أخبر أخاك ولا تجرّب عليه شيئاً.</p>' +
         '<label class="row" style="margin-top:10px;font-weight:800;cursor:pointer"><input type="checkbox" id="agree" style="width:24px;height:24px"> قرأت العهد وأوافق عليه</label></div>' +
-        '<button class="btn wide" data-n="4" id="agreeBtn" disabled>أعدك يا عُقاب</button>';
+        '<button class="btn wide" data-n="4" id="agreeBtn" disabled>أعاهدك يا عُقاب</button>';
     }
     h += '</div>';
     return {
