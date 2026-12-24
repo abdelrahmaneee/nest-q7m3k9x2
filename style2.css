@@ -264,15 +264,3 @@ button.labc{cursor:pointer}button.labc:hover{border-color:var(--primary2)}button
 .askbox{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 12%,var(--card));border:2px solid color-mix(in srgb,var(--gold) 45%,var(--line))}.askbox summary{cursor:pointer;font-weight:800;padding:6px 0}
 .talk .opt:disabled{background:transparent;border-style:dashed;box-shadow:none;color:var(--muted);text-decoration:line-through;cursor:default}
 #fb{scroll-margin-bottom:100px}
-/* read-aloud: one calm pill at the top of the bubble; the fill shows how far the voice has read */
-.vo{--p:0%;display:flex;gap:8px;align-items:center;margin:0 0 8px}
-.vo button{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:4px 14px;border-radius:99px;border:2px solid color-mix(in srgb,var(--primary) 38%,var(--line));background:var(--card);color:var(--ink);font-family:var(--f-head);font-weight:700;font-size:.92em;line-height:1.4}
-.vo .vplay{background:linear-gradient(to left,color-mix(in srgb,var(--primary) 20%,var(--card)) var(--p),var(--card) var(--p))}
-.vo[data-s=on] .vplay,.vo[data-s=pause] .vplay{border-color:var(--primary)}
-.vo .vplay svg{color:var(--primary)}
-.vo .vslow{color:var(--ink);border-color:var(--line);padding-inline:11px}
-.vo .vslow[aria-pressed=true]{background:var(--warn-bg);border-color:var(--gold);color:var(--ink)}
-.vo button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.vspin{width:16px;height:16px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--primary);animation:vsp .8s linear infinite}@keyframes vsp{to{transform:rotate(360deg)}}
-.mentor.speaking .eagle{animation:vtalk .62s ease-in-out infinite alternate;transform-origin:50% 90%}@keyframes vtalk{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg) translateY(-3px)}}
-.voix .btn{min-width:46px}
