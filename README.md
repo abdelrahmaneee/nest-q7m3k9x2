@@ -14,3 +14,7 @@ generators that give the same puzzle on both devices for the same seed. Nothing 
 - Reward limits: clean repeats 2 a day, duels 2 a week with at least 3 right answers, team rewards from 40 points, weekly streak gift only on the day it is reached, `Clock` corrects a moved device clock.
 - `SEASON` (core.js): records with `g < SEASON.g` belong to the previous season and are archived on the device (`oqab_arc_k*`). Raise `g` by 1000 and set `at` to start a new season.
 - Prices follow about 120 feathers a week for a steady learner (`econ` simulation).
+
+## Certificates, tour, guide
+- `cert.js`: six certificates (`Cert.LIST`, one per land + CTF + the whole journey) and six designs (`Cert.STYLES`, `Cert.bg`), drawn on a canvas and saved as PDF or PNG. The chosen design is `look.ct`.
+- `tour.js`: `Tour.steps()` (welcome tour, once per account: `X.tour`), `Tour.LESSON` (hints in the first lesson: `X.tour2`), `Tour.first` (five first steps, 10 feathers) and `Tour.guide` (`#/guide`).

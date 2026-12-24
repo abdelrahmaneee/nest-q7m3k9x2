@@ -3,7 +3,7 @@
 const Help = {
   KINDS: { u: ['🤔', 'لم أفهم الشرح'], b: ['🐞', 'شيء لا يعمل'], s: ['😕', 'علقت ولا أعرف ماذا أفعل'], o: ['💬', 'شيء آخر'] },
   QUICK: ['رأيت سؤالك، سآتي إليك الآن 🏃', 'أكمل الدرس، وسنراجع هذه النقطة معاً الليلة 🌙', 'اقرأ زر «اشرح لي بطريقة أبسط» أولاً، ثم أخبرني 💡', 'أحسنت أنك سألت! 👏'],
-  PAGES: { map: 'خريطة الرحلة', today: 'مهام اليوم', review: 'المراجعة', typing: 'تدريب الكتابة', glossary: 'القاموس', me: 'ملفي', look: 'خزانتي', league: 'المنافسة', ctf: 'صفحة الأعلام', next: 'الخطوة التالية', weekly: 'التحدي الأسبوعي' },
+  PAGES: { map: 'خريطة الرحلة', today: 'مهام اليوم', review: 'المراجعة', typing: 'تدريب الكتابة', glossary: 'القاموس', me: 'ملفي', look: 'خزانتي', shop: 'متجر الريش', cert: 'شهاداتي', guide: 'دليل عُقاب', league: 'المنافسة', ctf: 'صفحة الأعلام', next: 'الخطوة التالية', weekly: 'التحدي الأسبوعي' },
   hidden: ['who', 'newplayer', 'coach', 'coachsetup'],
 
   /* ---------- where is the player right now? ---------- */
@@ -70,7 +70,7 @@ const Help = {
   },
   /* pop up a new reply once (not in the middle of a lesson step) */
   checkReplies() {
-    if (App.preview || App.celeOn || $('.modal') || !Kid.pid() || Kid.pid() === 'demo') return;
+    if (App.preview || App.celeOn || Tour.on || $('.modal') || !Kid.pid() || Kid.pid() === 'demo') return;
     if (['who', 'newplayer', 'coach', 'coachsetup'].includes(App.route[0])) return;
     const pid = Kid.pid(); const q = Help.mine().find(q => { const a = Help.ans(pid, q.id); return a && a.r && (!q.rr || q.rr < a.u); });
     if (!q) return; const a = Help.ans(pid, q.id);

@@ -102,7 +102,7 @@ const Fly = {
 
   /* gives every reward that is due (each one has a fixed id, so it can never be paid twice) */
   settle() {
-    if (!Kid.live() || Fly.busy || Fly.sim) return; const k = Kid.get(); if (!k.pledge) return; Fly.busy = true;
+    if (!Kid.live() || Fly.busy || Fly.sim || Tour.on) return; const k = Kid.get(); if (!k.pledge) return; Fly.busy = true;
     try {
       const pid = Kid.pid(), t = dayKey(), got = []; const give = (id, n, why, quiet) => { if (k.F && k.F[id]) return; Kid.give(id, n); if (!quiet) got.push([n, why]); };
       const fresh = !Object.keys(k.F || {}).length; let hello = 0;
@@ -164,7 +164,7 @@ const Fly = {
 
   /* a warm welcome after an absence, once a day */
   welcome() {
-    if (App.preview || App.celeOn || $('.modal') || !Kid.live() || !Kid.get().pledge || !['map', 'today'].includes(App.route[0])) return;
+    if (App.preview || App.celeOn || Tour.on || $('.modal') || !Kid.live() || !Kid.get().pledge || !['map', 'today'].includes(App.route[0])) return;
     const pid = Kid.pid(), s = App.seen(); if (!s) return; const t = dayKey();
     if (Fly.hello && !s.v3) {
       s.v3 = 1; Dev.save(); const n = Fly.hello; Fly.hello = 0;

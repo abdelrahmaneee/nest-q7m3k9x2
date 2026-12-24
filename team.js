@@ -57,7 +57,7 @@ const Drill = {
     if (!pid || !Kid.live() || pid === 'kt' || !Kid.get().pledge || !calm) { if (el) el.remove(); return; }
     const q = Drill.due(pid); if (!q) { if (el) el.remove(); return; }
     if (el) { if (el.dataset.k === q.key) return; el.remove(); }
-    const DR = Kid.get().DR || {}; if (App.celeOn || $('.modal')) return; if (!DR[q.key] && now() - Drill.since < Drill.WAIT) return;
+    const DR = Kid.get().DR || {}; if (App.celeOn || Tour.on || $('.modal')) return; if (!DR[q.key] && now() - Drill.since < Drill.WAIT) return;
     if (!DR[q.key]) Kid.drill(q.key, { id: q.id, t: now() });
     const d = Drill.one(q.id), b = document.createElement('button'); b.id = 'dmsg'; b.dataset.k = q.key; b.innerHTML = '<span class="dic">' + Drill.CH[d.ch][0] + '</span><span><b>' + Drill.CH[d.ch][1] + ' الآن</b><small>' + esc(d.from) + '</small></span>';
     b.onclick = () => Drill.open(d, q.key); document.body.appendChild(b); Snd.click();

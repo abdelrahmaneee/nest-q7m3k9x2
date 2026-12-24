@@ -153,7 +153,7 @@ const App = {
     Kid.tick(5, App.lessonKey);
     if (Math.random() < .2) Sync.schedule();
   },
-  refresh() { if (['lesson', 'test', 'ctfc', 'review', 'typing', 'newplayer'].includes(App.route[0])) { App.paintTop(); return; } if (App.route[0] === 'duo' && Duo.busyTyping()) { Duo.soft(); return; } App.render(); },
+  refresh() { if (Tour.on || ['lesson', 'test', 'ctfc', 'review', 'typing', 'newplayer'].includes(App.route[0])) { App.paintTop(); return; } if (App.route[0] === 'duo' && Duo.busyTyping()) { Duo.soft(); return; } App.render(); },
   onKid() { Help.watch(); if (App.route[0] === 'coach' && CoachUI.open && CoachUI.tab === 'help' && !$('.modal') && !(document.activeElement && document.activeElement.matches('input,textarea'))) App.render(); App.paintTop(); clearTimeout(App.amT); App.amT = setTimeout(() => { App.autoMedals(); Fly.settle(); }, 300); App.checkCele(); },
   onCoach() { App.applyStage(); App.checkMsgs(); Help.watch(); },
 
@@ -335,7 +335,7 @@ const App = {
     if (r[0] === 'who' && Kid.pid() && Kid.get().pledge && !App.preview) { Kid.use(null); }
     App.route = r; if (Fly.sim && !['lab', 'fly', 'today'].includes(r[0])) Fly.sim = null;
     const D = App.applyStage();
-    const views = { night: Views.night, who: Views.who, newplayer: Views.newplayer, map: Views.map, unit: Views.unit, lesson: Views.lesson, test: Views.test, today: Views.today, review: Views.review, typing: Views.typing, glossary: Views.glossary, me: Views.me, look: Shop.look, shop: Shop.shop, league: Views.league, coach: CoachUI.view, coachsetup: CoachUI.setup, ctf: Views.ctf, ctfc: Views.ctfc, next: Views.next, lab: (r, D) => Expo.view(r, D), weekly: Views.weekly, fly: Fly.page, cards: Fly.cards, mistakes: Fly.mistakes, duel: Fly.duel, duo: () => Duo.page() };
+    const views = { night: Views.night, who: Views.who, newplayer: Views.newplayer, map: Views.map, unit: Views.unit, lesson: Views.lesson, test: Views.test, today: Views.today, review: Views.review, typing: Views.typing, glossary: Views.glossary, me: Views.me, look: Shop.look, shop: Shop.shop, league: Views.league, coach: CoachUI.view, coachsetup: CoachUI.setup, ctf: Views.ctf, ctfc: Views.ctfc, next: Views.next, lab: (r, D) => Expo.view(r, D), weekly: Views.weekly, fly: Fly.page, cards: Fly.cards, mistakes: Fly.mistakes, duel: Fly.duel, duo: () => Duo.page(), cert: Cert.page, guide: Tour.guide };
     const v = views[r[0]] || Views.map;
     const app = $('#app'); document.body.dataset.r = r[0];
     const out = v(r, D) || {};
@@ -347,7 +347,7 @@ const App = {
     if (out.mount) out.mount();
     App.paintSync();
     Help.dock(); Help.paint();
-    setTimeout(() => { App.checkCele(); App.checkMsgs(); Help.checkReplies(); Fly.welcome(); }, 400);
+    Tour.maybe(); setTimeout(() => { App.checkCele(); App.checkMsgs(); Help.checkReplies(); Fly.welcome(); }, 400);
     if (!App.preview) { setTimeout(Fly.settle, 700); setTimeout(Duo.settle, 900); } setTimeout(Drill.arm, 1200);
   },
   topHtml(D) {
@@ -377,7 +377,7 @@ const App = {
     if (Prof.comp().length > 1) items.push(['league', 'cup', 'الأبطال']);
     if (App.tester()) items.push(['lab', 'eye', 'المعرض']);
     items.push(['shop', 'gift', 'المتجر'], ['me', 'hat', 'ملفي']); if (App.coachDevice()) items.push(['coach', 'lock', 'المدرب']); /* on the brothers' devices the coach panel is reached from the players' screen */
-    const map = { unit: 'map', ctfc: 'ctf', next: 'ctf', weekly: 'today', glossary: 'me', look: 'shop', cards: 'me', fly: 'today', mistakes: 'today', duel: 'today', duo: 'today' };
+    const map = { unit: 'map', ctfc: 'ctf', next: 'ctf', weekly: 'today', glossary: 'me', look: 'shop', cards: 'me', cert: 'me', guide: 'me', fly: 'today', mistakes: 'today', duel: 'today', duo: 'today' };
     const c = map[cur] || cur;
     const hn = Dev.get().role === 'coach' ? Help.pending().length : 0;
     t.innerHTML = '<div class="in">' + items.map(i => '<a href="#/' + i[0] + '"' + (c === i[0] ? ' aria-current="page"' : '') + ' style="position:relative">' + ic(i[1]) + i[2] + (i[0] === 'coach' ? '<b class="hdot"' + (hn ? '' : ' hidden') + '>' + hn + '</b>' : '') + '</a>').join('') + '</div>';
@@ -395,7 +395,7 @@ const App = {
       case 'sound': Dev.set('sound', Dev.get().sound ? 0 : 1); App.render(); break;
       case 'big': Dev.set('big', Dev.get().big ? 0 : 1); if (Dev.get().big) document.documentElement.dataset.big = '1'; else delete document.documentElement.dataset.big; App.render(); break;
       case 'preview-off': App.endPreview(); break;
-      case 'cert': Cert.make(+v); break;
+      case 'certs': { const c = $('#certs'); if (c) c.scrollIntoView({ behavior: 'smooth' }); break; }
       case 'link': Views.linkDialog(); break;
       case 't-stage': Dev.set('testStage', Dev.get().testStage === '2' ? '1' : '2'); App.render(); break;
       case 't-open': Dev.set('testLock', !Dev.get().testLock); toast(!Dev.get().testLock ? 'فُتح كل شيء لحساب الاختبار 🔓' : 'عاد القفل الطبيعي 🔒'); App.render(); break;
@@ -413,7 +413,7 @@ const App = {
 
   /* ---------- celebrations (seen state is per player, per device) ---------- */
   checkCele() {
-    if (App.celeOn || App.preview) return;
+    if (App.celeOn || App.preview || Tour.on) return;
     const pid = Kid.pid(); if (!pid || !Kid.get().pledge) return;
     const d = Dev.get(), D = App.derive(), k = Kid.get(), sk = App.seenKey();
     d.seen = d.seen || {};
@@ -480,7 +480,7 @@ const App = {
     });
   },
   checkMsgs() {
-    if (App.preview || App.celeOn || $('.modal') || !Kid.pid()) return;
+    if (App.preview || App.celeOn || Tour.on || $('.modal') || !Kid.pid()) return;
     if (['lesson', 'test', 'ctfc', 'who', 'newplayer', 'review', 'typing'].includes(App.route[0])) return;
     const c = Coach.get(), k = Kid.get(), pid = Kid.pid();
     const unread = Object.entries(c.msgs || {}).filter(([id, m]) => m.t >= (k.z || 0) && (!m.to || m.to === '*' || m.to === pid) && !k.MR[id]).sort((a, b) => a[1].t - b[1].t);
@@ -662,7 +662,7 @@ const Views = {
     const curU = C.units.find(u => !u.side && D.st[u.id].open && !D.st[u.id].passed);
     const nx = Views.nextLesson(D); const greet = k.name ? 'يا ' + esc(k.name) : 'يا بطل';
     let h = '<div class="mapwrap"><aside class="mside">' + Fly.card(pid) + (nx ? '<a class="btn gold wide go" href="' + nx.href + '">' + ic('play', 20) + '<span><small>أكمل من هنا</small>' + esc(nx.title) + '</span></a>' : '') +
-      Duo.card(pid) + '<div class="desk">' + Fly.questsHtml(pid) + Fly.bossCard(pid) + '</div></aside><section class="jmap">';
+      Cert.fresh(D) + Tour.first(D) + Duo.card(pid) + '<div class="desk">' + Fly.questsHtml(pid) + Fly.bossCard(pid) + '</div></aside><section class="jmap">';
     let part = 0, n = 0, z = 0; const ZZ = [0, 46, 72, 46, 0, -46, -72, -46];
     const node = (u, x) => {
       const s = D.st[u.id], cur = u === curU, pct = s.passed ? 100 : Math.round(s.ld / s.total * 100);
@@ -742,7 +742,7 @@ const Views = {
     ];
     tasks.forEach(t => { h += '<a class="task ' + (tk[t[0]] ? 'done' : '') + '" href="' + t[4] + '"><div class="ck">' + (tk[t[0]] ? '✓' : t[1]) + '</div><div style="flex:1"><b>' + t[2] + '</b><br><small class="muted">' + esc(t[3]) + '</small></div>' + ic('back', 20) + '</a>'; });
     { const dn = S.today.tasks, got = (k.F || {})['d.' + dayKey()]; h += '<div class="chest' + (dn === 3 ? ' open' : '') + '"><div class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < dn ? 'on' : '') + '"></i>').join('') + '</div><span>' + (dn === 3 ? 'صندوق اليوم مفتوح: +' + (got ? got.n : 5 + S.layer) + ' ريشات' : 'صندوق اليوم: ' + (5 + S.layer) + ' ريشات بعد ' + cnt(3 - dn, ['مهمة واحدة', 'مهمتين', 'مهام', 'مهمة'])) + '</span>' + Art.plumeIcon(26) + '</div>'; }
-    h += '</div><div>' + Shop.goal(pid) + Duo.card(pid) + Fly.questsHtml(pid) + Fly.bossCard(pid);
+    h += '</div><div>' + Cert.fresh(D) + Tour.first(D) + Shop.goal(pid) + Duo.card(pid) + Fly.questsHtml(pid) + Fly.bossCard(pid);
     h += '<div class="grid2"><a class="btn sec" href="#/mistakes">📓 دفتر الأخطاء</a>' + (Prof.comp().length > 1 && Prof.comp().some(p => p.id === pid) ? '<a class="btn sec" href="#/duel">⚔️ مبارزة مع أخي</a>' : '') + '</div>';
     // streak days
     h += '<div class="card"><h3 style="text-align:center;margin-top:0">🔥 سلسلتك: ' + (D.streak ? cnt(D.streak, F_DAY) : 'تبدأ اليوم!') + '</h3><div class="streak">';
@@ -790,16 +790,14 @@ const Views = {
     const k = Kid.get(); const ri = App.rankInfo(D.xp); const d = Dev.get();
     const nt = document.documentElement.dataset.stage === '2', lk = App.look(nt); let h = '<div class="card hatbox' + (lk.fr ? ' fr fr-' + lk.fr : '') + '"><div class="mehero">' + Art.scene({ h: 190, bg: lk.bg }) + Art.eagle('happy', ri.i, document.documentElement.dataset.stage === '2') + '</div><div class="rankb">' + Art.hat(ri.i) + '</div><h1 style="margin:0">' + esc(k.name || 'البطل') + (D.king ? ' 👑' : '') + '</h1><p style="margin:0;color:var(--primary);font-weight:800">🏷️ ' + esc(App.titleOf(k)) + '</p><p style="margin:0"><b>' + esc(ri.cur.n) + '</b> · <bdi>' + D.xp + ' XP</bdi></p><div class="bar" style="width:100%;max-width:340px"><i style="width:' + ri.pct + '%"></i></div><small class="muted">' + (ri.next ? 'باقي <bdi>' + (ri.next.x - D.xp) + ' XP</bdi> على «' + esc(ri.next.n) + '»' : 'وصلت لأعلى رتبة!') + '</small></div>';
     { const nx = App.nextLook(D.stage2, D); if (nx) h += '<p class="muted" style="margin:10px 0 4px;text-align:center">🎁 الزي التالي في خزانتك: <b>«' + esc(nx.name) + '»</b> بعد ' + nx.need + ' نقطة' + (D.stage2 ? ' ليلية 🌙' : ' ⭐') + '</p>'; }
-    h += '<div class="grid2"><a class="btn gold" href="#/look">👕 خزانتي</a><a class="btn gold" href="#/shop">🛍️ متجر الريش</a><a class="btn sec" href="#/glossary">' + ic('book', 20) + 'قاموسي</a><a class="btn sec" href="#/cards">🃏 بطاقات المعرفة</a><a class="btn sec" href="#/fly">🕊️ مستوى الطيران</a></div>';
+    h += '<div class="grid2"><a class="btn gold" href="#/look">👕 خزانتي</a><a class="btn gold" href="#/shop">🛍️ متجر الريش</a><a class="btn sec" href="#/glossary">' + ic('book', 20) + 'قاموسي</a><a class="btn sec" href="#/cards">🃏 بطاقات المعرفة</a><a class="btn sec" href="#/fly">🕊️ مستوى الطيران</a><a class="btn sec" href="#/guide">🧭 دليل عُقاب</a><button class="btn sec" data-act="certs">🎓 شهاداتي</button></div>';
     h += '<div class="sec-h"><h2>الرتب</h2></div><div class="ranks">' + RANKS.map((x, i) => '<div class="rk ' + (i === ri.i ? 'cur' : i > ri.i ? 'no' : '') + '">' + (i <= ri.i ? '🎩' : '🔒') + ' ' + esc(x.n) + '<span class="sp" style="flex:1"></span><small>' + x.x + ' XP</small></div>').join('') + '</div>';
     h += '<div class="sec-h"><h2>الميداليات</h2><small class="muted">' + Object.keys(k.M).filter(m => MEDALS[m]).length + ' من ' + Object.keys(MEDALS).length + '</small></div>';
     for (const dm in DOMAINS) {
       const ms = Object.keys(MEDALS).filter(m => MEDALS[m].d === dm); if (!ms.length) continue;
       h += '<h3 style="border-inline-start:6px solid ' + DOMAINS[dm][1] + ';padding-inline-start:10px;border-radius:3px">' + DOMAINS[dm][0] + '</h3><div class="medals">' + ms.map(m => '<div class="medal ' + (k.M[m] ? '' : 'no') + '">' + Art.medal(MEDALS[m].ic, DOMAINS[dm][1], !!k.M[m]) + '<b>' + esc(MEDALS[m].n) + '</b><small>' + esc(MEDALS[m].how) + '</small></div>').join('') + '</div>';
     }
-    h += '<div class="sec-h"><h2>الشهادات</h2></div><div class="card">' +
-      (k.X.p_final2 || App.tester() ? '<button class="btn gold" data-act="cert" data-v="1">' + ic('dl', 20) + 'شهادة المرحلة الأولى (PDF)</button>' : '<p class="muted">🔒 شهادة المرحلة الأولى: بعد المشروع الكبير الثاني.</p>') +
-      ((D.coreDone >= D.core && C.ctf.length) || App.tester() ? ' <button class="btn gold" data-act="cert" data-v="2">' + ic('dl', 20) + 'شهادة المرحلة الثانية (PDF)</button>' : '<p class="muted">🔒 شهادة المرحلة الثانية: بعد التقاط كل الأعلام.</p>') + '</div>';
+    h += Cert.section(D);
     h += '<div class="sec-h"><h2>الإعدادات</h2></div><div class="card"><div class="row"><button class="btn sec" data-act="sound">' + ic(d.sound ? 'sound' : 'mute', 20) + (d.sound ? 'الصوت يعمل' : 'الصوت مكتوم') + '</button><button class="btn sec" data-act="big">' + (d.big ? 'خط عادي' : 'خط كبير') + '</button><button class="btn sec" data-act="link">🔗 ' + (d.fam ? 'رمز الربط: <span class="mono">' + esc(d.fam) + '</span>' : 'إضافة رمز الربط') + '</button></div><p class="muted" style="font-size:.85em;margin-top:10px">رقم هذا الجهاز: <span class="mono">' + esc(d.id) + '</span></p></div>';
     return { html: h };
   },
@@ -819,7 +817,7 @@ const Lesson = {
     L.errs = 0; L.combo = 0; L.t0 = performance.now(); const ps = App.preview ? null : Lesson.pos(key, l);
     if (ps) { L.i = ps.i; L.errs = ps.e || 0; L.resumed = 1; }
     L.max = L.i; Lesson.cur = L;
-    return { html: '<div id="lesson"></div>', mount() { Lesson.paint(); } };
+    return { html: '<div id="lesson"></div>', mount() { Lesson.paint(); Tour.lesson(); } };
   },
   /* where the player stopped (kept on this device, dropped when the lesson changes or ends) */
   posAll() { return LS.get('oqab_pos', {}) || {}; },
@@ -914,7 +912,7 @@ const Lesson = {
     const night = document.documentElement.dataset.stage === '2';
     App.lessonKey = null; App.celeOK = true;
     $('#lesson').innerHTML = '<div style="text-align:center;padding-top:30px">' + Art.eagle('happy', D.rank, night).replace('class="eagle"', 'class="eagle" style="width:210px"') + '<h1>أحسنت!</h1><p>أنهيت درس «' + esc(L.l.title) + '»</p>' + (gain > 0 ? '<p class="big-num"><bdi>+' + gain + ' XP</bdi></p>' : '<p class="muted">راجعت الدرس مرة أخرى. ممتاز!</p>') + (perf ? '<p class="perf">🎯 بلا أي خطأ! ' + Art.plumeIcon(22) + ' +3</p>' : flawless ? '<p class="perf">🎯 بلا أي خطأ! ' + (Fly.redoLeft() > 0 ? 'لكنك أنهيته بسرعة كبيرة. اقرأه بهدوء لتربح ريشاته.' : 'أخذت ريش الإعادة لهذا اليوم. أعده غداً لتربح ريشاته.') + '</p>' : '') +
-      '<div class="row" style="justify-content:center">' + (nx ? '<a class="btn" href="#/lesson/' + L.u.id + '/' + nx.id + '">الدرس التالي</a>' : (!L.u.project ? '<a class="btn gold" href="#/test/' + L.u.id + '">اختبار الإتقان</a>' : '<a class="btn gold" href="#/map">الرحلة</a>')) + '<a class="btn sec" href="#/unit/' + L.u.id + '">قائمة الدروس</a></div></div>';
+      '<div class="row" style="justify-content:center">' + (nx ? '<a class="btn" href="#/lesson/' + L.u.id + '/' + nx.id + '">الدرس التالي</a>' : (!L.u.project ? '<a class="btn gold" href="#/test/' + L.u.id + '">اختبار الإتقان</a>' : Cert.fresh(D) ? '<a class="btn gold" href="#/cert/' + Cert.LIST.slice().reverse().find(c => Cert.open(c, D)).id + '">🎓 شهادتك جاهزة!</a>' : '<a class="btn gold" href="#/map">الرحلة</a>')) + '<a class="btn sec" href="#/unit/' + L.u.id + '">قائمة الدروس</a></div></div>';
     if (first) { Snd.win(); confetti(70); }
     setTimeout(App.checkCele, 900); setTimeout(Fly.settle, 700);
   }
@@ -1127,52 +1125,3 @@ const Typing = {
   }
 };
 
-/* ---------- certificate PDF (canvas → JPEG → minimal PDF) ---------- */
-const Cert = {
-  async make(stage) {
-    const k = Kid.get(); const W = 1754, H = 1240; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-    try { await document.fonts.ready; } catch (e) { }
-    const night = stage === 2;
-    g.fillStyle = night ? '#0A0F1F' : '#FFFDF6'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = '#F2A51A'; g.lineWidth = 18; g.strokeRect(40, 40, W - 80, H - 80);
-    g.strokeStyle = night ? '#2BD67B' : '#1E4FA6'; g.lineWidth = 5; g.strokeRect(70, 70, W - 140, H - 140);
-    const img = await Cert.svgImg(Art.hat(stage === 1 ? 5 : 6), 300, 240); if (img) g.drawImage(img, W / 2 - 150, 110, 300, 240);
-    g.textAlign = 'center'; g.direction = 'rtl';
-    const ink = night ? '#E7EEFF' : '#14213D';
-    g.fillStyle = night ? '#4CF09A' : '#1E4FA6'; g.font = '800 92px "Baloo Bhaijaan 2", Tajawal, sans-serif'; g.fillText('شهادة إتمام', W / 2, 440);
-    g.fillStyle = ink; g.font = '500 40px Tajawal, sans-serif'; g.fillText('يشهد عُقاب بأن البطل', W / 2, 530);
-    g.fillStyle = '#C27C00'; g.font = '800 96px "Baloo Bhaijaan 2", Tajawal, sans-serif'; g.fillText(k.name || 'البطل', W / 2, 660);
-    g.fillStyle = ink; g.font = '500 42px Tajawal, sans-serif';
-    g.fillText(stage === 1 ? 'أتمّ بنجاح المرحلة الأولى: أساسيات الحاسوب والأمن السيبراني' : 'أتمّ بنجاح المرحلة الثانية: صيد الأعلام (CTF)', W / 2, 760);
-    g.font = '500 34px Tajawal, sans-serif'; g.fillStyle = night ? '#9AA8C9' : '#5B6B86';
-    if (stage === 1) { g.fillText('الحاسوب · الأمان الشخصي · الطرفية · البرمجة بـ Python · الشبكات', W / 2, 815); g.fillText('الويب · التشفير · التفكير الأمني · التحقيق الرقمي', W / 2, 860); }
-    else g.fillText('الاستطلاع · ثغرات الويب · كسر الشيفرات · تحليل الملفات', W / 2, 830);
-    const D = App.derive();
-    g.fillStyle = ink; g.font = '700 36px Tajawal, sans-serif'; g.fillText('الرتبة: ' + RANKS[D.rank].n + '   ·   ' + D.xp + ' نقطة خبرة', W / 2, 935);
-    const dt = stage === 1 ? k.X.p_final2 : Math.max(...D.solved.map(id => k.C[id].d));
-    g.font = '500 32px Tajawal, sans-serif'; g.fillText('التاريخ: ' + fmtDay(dayKey(dt || now())) + ' ' + new Date(dt || now()).getFullYear(), W / 2, 995);
-    const e = await Cert.svgImg(Art.eagle('happy', 6, night), 170, 170); if (e) { g.drawImage(e, 140, H - 330, 170, 170); g.drawImage(e, W - 310, H - 330, 170, 170); }
-    g.font = '700 30px Tajawal, sans-serif'; g.fillText('المدرّب: أخوك الأكبر', W / 2, H - 170);
-    const jpg = cv.toDataURL('image/jpeg', .92);
-    const blob = Cert.pdf(jpg, W, H);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'oqab-certificate-' + stage + '.pdf'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    toast('تم تحميل الشهادة 🎓'); confetti(80); Snd.fanfare();
-  },
-  svgImg(svg, w, h) { return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" ')); }); },
-  pdf(dataUrl, w, h) {
-    const bin = atob(dataUrl.split(',')[1]); const img = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) img[i] = bin.charCodeAt(i);
-    const pw = 842, ph = 595; const enc = new TextEncoder(); const parts = []; const offs = []; let len = 0;
-    const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
-    push('%PDF-1.4\n');
-    const obj = (n, body, stream) => { offs[n] = len; push(n + ' 0 obj\n' + body + '\n'); if (stream) { push('stream\n'); push(stream); push('\nendstream\n'); } push('endobj\n'); };
-    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
-    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-    obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
-    obj(4, '<< /Type /XObject /Subtype /Image /Width ' + w + ' /Height ' + h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.length + ' >>', img);
-    const cs = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q';
-    obj(5, '<< /Length ' + cs.length + ' >>', enc.encode(cs));
-    const xref = len; let x = 'xref\n0 6\n0000000000 65535 f \n'; for (let n = 1; n <= 5; n++) x += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
-    push(x + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
-    return new Blob(parts, { type: 'application/pdf' });
-  }
-};
