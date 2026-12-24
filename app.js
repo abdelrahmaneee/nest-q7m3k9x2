@@ -820,6 +820,7 @@ const Lesson = {
   /* the mentor answers with his body: proud, surprised or thinking */
   react(mood) { const e = $('.mentor .eagle'); if (!e || !Lesson.cur) return; const w = document.createElement('div'); w.innerHTML = Art.eagle(mood, Lesson.cur.rank, document.documentElement.dataset.stage === '2'); const n = w.firstChild; n.classList.add('pop'); e.replaceWith(n); },
   paint() {
+    Voice.stop();
     const L = Lesson.cur; const s = L.steps[L.i]; const total = L.steps.length;
     const night = document.documentElement.dataset.stage === '2';
     /* going back: earlier steps open read-only (answers shown, nothing counted); progress stays at L.max */
@@ -832,7 +833,7 @@ const Lesson = {
     if (L.i === 0 || L.resumed) h += '<h2 style="margin:0 0 6px">' + esc(L.l.title) + '</h2>';
     const mood = s.mood || (s.t === 'say' ? 'idle' : 'think');
     const text = s.m || s.q || '';
-    if (text) h += '<div class="mentor">' + Art.eagle(mood, L.rank, night) + '<div class="bubble">' + md(text) + '<div id="simple"></div></div></div>';
+    if (text) h += '<div class="mentor">' + Art.eagle(mood, L.rank, night) + '<div class="bubble">' + (s.t === 'say' ? Voice.bar(Voice.key(L, L.i), text) : '') + md(text) + '<div id="simple"></div></div></div>';
     h += '<div id="stage"></div><div id="fb"></div>';
     h += '<div class="lfoot">' + (L.i > 0 ? '<button class="btn sec bk" data-l="back" aria-label="الخطوة السابقة" title="الخطوة السابقة">→<span class="wide"> السابق</span></button>' : '') + (s.s ? '<button class="btn sec" data-l="simple">' + ic('bulb', 20) + '<span class="wide">اشرح لي بطريقة أبسط</span><span class="narrow">اشرح أبسط</span></button>' : '') + '<button class="btn' + (L.ok || App.tester() ? '' : ' wait') + '" data-l="next" id="nextBtn" aria-disabled="' + (L.ok ? 'false' : 'true') + '">' + (L.i === total - 1 ? 'أنهيت الدرس!' : 'التالي') + '</button></div>';
     const root = $('#lesson'); root.innerHTML = h;
@@ -884,7 +885,7 @@ const Lesson = {
     f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   },
   finish() {
-    if (!Lesson.cur || Lesson.cur.finished) return; Lesson.cur.finished = true;
+    if (!Lesson.cur || Lesson.cur.finished) return; Lesson.cur.finished = true; Voice.stop();
     try { Lesson.finishIn(); } catch (e) {
       App.err('finish: ' + ((e && e.message) || e));
       const L = Lesson.cur; App.lessonKey = null; App.celeOK = true; const el = $('#lesson');
