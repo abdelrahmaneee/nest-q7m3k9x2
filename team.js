@@ -60,7 +60,7 @@ const Drill = {
     const DR = Kid.get().DR || {}; if (App.celeOn || Tour.on || $('.modal')) return; if (!DR[q.key] && now() - Drill.since < Drill.WAIT) return;
     if (!DR[q.key]) Kid.drill(q.key, { id: q.id, t: now() });
     const d = Drill.one(q.id), b = document.createElement('button'); b.id = 'dmsg'; b.dataset.k = q.key; b.innerHTML = '<span class="dic">' + Drill.CH[d.ch][0] + '</span><span><b>' + Drill.CH[d.ch][1] + ' الآن</b><small>' + esc(d.from) + '</small></span>';
-    b.onclick = () => Drill.open(d, q.key); document.body.appendChild(b); Snd.click();
+    b.onclick = () => Drill.open(d, q.key); document.body.appendChild(b); Fx.courier(b);
   },
   parts(d) { const o = []; let i = 0; d.text.split(/⟦|⟧/).forEach((t, n) => { if (t) o.push(n % 2 ? { t, i: i++ } : { t }); }); return o; },
   /* key '' = shown from the gallery or the coach panel: nothing is saved */

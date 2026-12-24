@@ -220,7 +220,7 @@ const Art = (() => {
     const headA = nat ? '#F4D79A' : isNight ? mix(light, '#0E1526', .72) : mix(light, '#FFF8E8', .86), headB = nat ? '#C98A35' : isNight ? mix(light, '#0E1526', .88) : mix(light, '#FFF8E8', .55);
     const chestA = nat ? '#C08A4C' : isNight ? mix(dark, light, .3) : mix(light, '#FFF8E8', .42), chestB = nat ? '#6E4320' : isNight ? dark : mix(dark, light, .62);
     const iris = isNight ? light : '#FFB21E';
-    const open = mood === 'happy' || mood === 'wow' || !!opt.open;
+    const open = mood === 'happy' || mood === 'wow' || !!opt.open || !!opt.fly;
     const defs = '<defs>' + gdefs + '<clipPath id="bc' + id + '"><path d="' + BODY + '"/></clipPath>' +
       '<radialGradient id="hd' + id + '" cx=".35" cy=".28" r=".95"><stop offset="0" stop-color="' + mix(headA, '#FFFFFF', isNight ? .06 : .4) + '"/><stop offset=".55" stop-color="' + headA + '"/><stop offset="1" stop-color="' + headB + '"/></radialGradient>' +
       '<radialGradient id="bd' + id + '" cx=".28" cy=".25" r="1"><stop offset="0" stop-color="' + chestA + '"/><stop offset="1" stop-color="' + chestB + '"/></radialGradient>' +
@@ -235,7 +235,8 @@ const Art = (() => {
       '<path d="M' + x + ' ' + (y - 6) + 'V' + y + 'M' + x + ' ' + (y - 1) + 'L' + (x - 11) + ' ' + (y + 5) + 'M' + x + ' ' + (y - 1) + 'L' + (x - 2) + ' ' + (y + 7) + 'M' + x + ' ' + (y - 1) + 'L' + (x + 8) + ' ' + (y + 5) + '" stroke="#B06C08" stroke-width="6.4" stroke-linecap="round" fill="none"/>' +
       '<path d="M' + x + ' ' + (y - 6) + 'V' + y + 'M' + x + ' ' + (y - 1) + 'L' + (x - 10) + ' ' + (y + 4.5) + 'M' + x + ' ' + (y - 1) + 'L' + (x - 2) + ' ' + (y + 6) + 'M' + x + ' ' + (y - 1) + 'L' + (x + 7) + ' ' + (y + 4.5) + '" stroke="#FFC23C" stroke-width="3.8" stroke-linecap="round" fill="none"/>' +
       '<path d="M' + (x - 11) + ' ' + (y + 5) + 'l-4 4M' + (x - 2) + ' ' + (y + 7) + 'l-2 5M' + (x + 8) + ' ' + (y + 5) + 'l3 4" stroke="#2A2730" stroke-width="3" stroke-linecap="round"/>';
-    const legs = foot(88, 178) + foot(112, 179);
+    /* in flight the feet are tucked under the tail */
+    const legs = opt.fly ? '<g transform="translate(40 -6) rotate(24 100 170) scale(.8)">' + foot(88, 178) + foot(106, 179) + '</g>' : foot(88, 178) + foot(112, 179);
     /* breast scales */
     let scales = ''; for (let r = 0; r < 6; r++) for (let q = 0; q < 6; q++) { const x = 60 + q * 13 + (r % 2 ? 6.5 : 0), y = 104 + r * 11; scales += '<path d="M' + x + ' ' + y + 'q6.5 9 13 0" fill="none" stroke="' + mix(chestB, c.line, .35) + '" stroke-width="1.5" opacity=".5" stroke-linecap="round"/>'; }
     const body = '<path d="' + BODY + '" fill="url(#bd' + id + ')" stroke="' + c.line + '" stroke-width="2"/><g clip-path="url(#bc' + id + ')">' + scales + '<path d="M126 84C146 110 146 146 124 168L156 170V84Z" fill="' + c.line + '" opacity=".2"/></g>';
@@ -264,10 +265,10 @@ const Art = (() => {
     const headG = '<g class="hd">' + (hatOn && cos !== 'phantom' && cos !== 'scientist' && cos !== 'glitch' ? '' : crest) + '<path d="' + HEAD + '" fill="url(#hd' + id + ')" stroke="' + c.line + '" stroke-width="2" stroke-linejoin="round"/>' + hackles + cheek + (cos === 'shadow' ? '<path d="' + HEAD + '" fill="#0E1322" opacity=".55"/>' : '') + K.face + eye + brow + beak + K.top + A.top + '</g>';
     const wingL = open ? openWing(74, 104, -1, c, true) : '<g class="wf">' + feather(66, 100, 14, 52, 16, c.d1, c.line, c.l0) + feather(70, 98, 20, 40, 15, c.m0, c.line) + '</g>';
     const wingR = mood === 'think' ? thinkWing(c) : open ? openWing(132, 104, 1, c) : closedWing(c);
-    const sleepRot = mood === 'sleep' ? ' transform="rotate(-7 100 96)"' : mood === 'think' ? ' transform="rotate(5 100 92)"' : '';
+    const sleepRot = opt.fly ? ' transform="rotate(34 108 92)"' : mood === 'sleep' ? ' transform="rotate(-7 100 96)"' : mood === 'think' ? ' transform="rotate(5 100 92)"' : '';
     const cls = 'eagle m-' + mood + (opt.cls ? ' ' + opt.cls : '');
     if (opt.head) return '<svg class="eagle face" viewBox="26 -6 134 134" aria-hidden="true">' + defs + K.back + body + K.body + K.neck + A.neck + headG + '</svg>';
-    return '<svg class="eagle" data-m="' + mood + '" viewBox="0 0 220 220" aria-hidden="true">' + defs + '<ellipse class="gsh" cx="108" cy="207" rx="52" ry="6" fill="#000" opacity=".13"/><g transform="' + (open ? 'translate(17 26) scale(.92)' : 'translate(9 16)') + '"><g class="bob">' + (fx.back || '') + K.back + A.back + (open ? wingL + wingR : '') + tail + (open ? '' : wingL) + legs + body + K.body + (open ? '' : wingR) + K.front + A.front + K.neck + A.neck + '<g' + sleepRot + '>' + headG + '</g></g>' + pet + (fx.front || '') + '</g></svg>';
+    return '<svg class="eagle" data-m="' + mood + '" viewBox="0 0 220 220" aria-hidden="true">' + defs + (opt.fly ? '' : '<ellipse class="gsh" cx="108" cy="207" rx="52" ry="6" fill="#000" opacity=".13"/>') + '<g transform="' + (opt.fly ? 'translate(22 24) scale(.86) rotate(-46 100 110)' : open ? 'translate(17 26) scale(.92)' : 'translate(9 16)') + '"><g class="bob">' + (fx.back || '') + K.back + A.back + (open ? wingL + wingR : '') + tail + (open ? '' : wingL) + legs + body + K.body + (open ? '' : wingR) + K.front + A.front + K.neck + A.neck + '<g' + sleepRot + '>' + headG + '</g></g>' + pet + (fx.front || '') + '</g></svg>';
   }
 
   /* a companion alone, for the shop shelf */
@@ -330,7 +331,7 @@ const Art = (() => {
   function scene(o) {
     o = o || {}; const h = o.h || 170; if (o.bg && X.bg[o.bg]) return X.bg[o.bg](h, 'b' + (++uid));
     return '<svg class="scene" viewBox="0 0 800 ' + h + '" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle class="sc-sun" cx="640" cy="' + (h * .34) + '" r="34"/>' +
-      '<g class="sc-cl c1"><path d="M90 60a16 16 0 0 1 30-8a20 20 0 0 1 38 4a13 13 0 0 1 4 25H96a11 11 0 0 1-6-21z"/></g><g class="sc-cl c2"><path d="M430 38a13 13 0 0 1 24-6a16 16 0 0 1 30 3a10 10 0 0 1 4 20h-54a9 9 0 0 1-4-17z"/></g>' +
+      '<g class="sc-cl c1"><path d="M90 60a16 16 0 0 1 30-8a20 20 0 0 1 38 4a13 13 0 0 1 4 25H96a11 11 0 0 1-6-21z"/></g><g class="sc-cl c2"><path d="M430 38a13 13 0 0 1 24-6a16 16 0 0 1 30 3a10 10 0 0 1 4 20h-54a9 9 0 0 1-4-17z"/></g><g class="sc-st">' + [[60, 24], [150, 44], [250, 18], [330, 52], [420, 22], [520, 40], [590, 16], [700, 60], [760, 28], [480, 70]].map((p, i) => '<circle class="d' + i % 4 + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (1.4 + i % 3 * .6) + '"/>').join('') + '</g><g class="sc-bd"><path d="M0 40q6-7 11 0q5-7 11 0M26 28q5-6 9 0q4-6 9 0M38 48q4-5 8 0q4-5 8 0"/></g>' +
       '<path class="sc-r1" d="M0 ' + (h - 52) + 'L70 ' + (h - 96) + 'L130 ' + (h - 62) + 'L214 ' + (h - 118) + 'L300 ' + (h - 58) + 'L372 ' + (h - 92) + 'L452 ' + (h - 54) + 'L548 ' + (h - 126) + 'L640 ' + (h - 60) + 'L716 ' + (h - 98) + 'L800 ' + (h - 52) + 'V' + h + 'H0Z"/>' +
       '<path class="sc-r2" d="M0 ' + (h - 30) + 'C90 ' + (h - 74) + ' 150 ' + (h - 66) + ' 236 ' + (h - 34) + 'C330 ' + (h - 74) + ' 420 ' + (h - 70) + ' 512 ' + (h - 32) + 'C610 ' + (h - 76) + ' 700 ' + (h - 62) + ' 800 ' + (h - 36) + 'V' + h + 'H0Z"/>' +
       '<path class="sc-r3" d="M0 ' + (h - 12) + 'C130 ' + (h - 40) + ' 260 ' + (h - 34) + ' 400 ' + (h - 14) + 'C540 ' + (h - 40) + ' 680 ' + (h - 34) + ' 800 ' + (h - 14) + 'V' + h + 'H0Z"/></svg>';

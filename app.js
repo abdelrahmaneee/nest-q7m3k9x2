@@ -85,7 +85,7 @@ const MEDALS = {
   comeback: { n: 'العائد بقوة', ic: '🛟', d: 'fly', how: 'أكمل مهمة إنقاذ' },
   perfect10: { n: 'عين لا تخطئ', ic: '🎯', d: 'fly', how: '10 دروس بلا أي خطأ' },
   quests30: { n: 'صقر المهام', ic: '🪶', d: 'fly', how: 'أنجز 30 مهمة صقور' },
-  boss4: { n: 'قاهر الخصوم', ic: '👾', d: 'team', how: 'اهزم 4 خصوم أسبوعيين' },
+  boss4: { n: 'هازم الخصوم', ic: '👾', d: 'team', how: 'اهزم 4 خصوم أسبوعيين' },
   duo3: { n: 'يد واحدة', ic: '🤝', d: 'team', how: 'أنجز 3 مهام مع أخيك' },
   sharp5: { n: 'عين لا تُخدع', ic: '📩', d: 'safe', how: 'أحسن التصرّف في 5 رسائل مفاجئة' },
   duel5: { n: 'فارس المبارزات', ic: '⚔️', d: 'team', how: 'خُض 5 مبارزات' },
@@ -110,7 +110,7 @@ const App = {
 
   boot() {
     Clock.boot(); Clock.check(); setInterval(Clock.check, 30 * 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) Clock.check(); });
-    buildIndex();
+    buildIndex(); Fx.boot();
     const d = Dev.get();
     if (d.big) document.documentElement.dataset.big = '1';
     window.addEventListener('hashchange', () => App.render());
@@ -345,6 +345,7 @@ const App = {
     App.paintTabs(r[0]);
     window.scrollTo(0, 0);
     if (out.mount) out.mount();
+    Fx.after();
     App.paintSync();
     Help.dock(); Help.paint();
     Tour.maybe(); setTimeout(() => { App.checkCele(); App.checkMsgs(); Help.checkReplies(); Fly.welcome(); }, 400);
@@ -361,7 +362,7 @@ const App = {
       (Kid.pid() === 'kt' && !App.preview ? '<div class="tbar">🧪 <b>حساب المختبِر</b><span class="sp"></span>' + (App.route[0] === 'lab' ? '' : '<a class="btn sm sec" href="#/lab">🎁 المعرض</a>') + (App.tester() ? '<button class="btn sm sec" data-act="t-stage">' + (night ? '☀️ نهار' : '🌙 ليل') + '</button>' : '<button class="btn sm gold" data-act="t-open">🔓 افتح كل شيء</button>') + '</div>' : '') +
       '<div class="sync" id="sync"></div>';
   },
-  paintTop() { const D = App.derive(); const a = $('#t-xp'), b = $('#t-streak'); if (a) a.textContent = D.xp; if (b) b.textContent = D.streak; const f = $('#t-fe'); if (f) f.textContent = Fly.bal(Kid.get()); },
+  paintTop() { const D = App.derive(); const a = $('#t-xp'), b = $('#t-streak'); if (a) a.textContent = D.xp; if (b) b.textContent = D.streak; const f = $('#t-fe'); if (f) f.textContent = Fly.bal(Kid.get()); Fx.chips(); },
   paintSync() {
     const el = $('#sync'); if (!el) return; const s = Sync.status();
     const txt = { local: 'محفوظ على هذا الجهاز', wait: 'جارٍ الاتصال...', on: 'متصل ومحفوظ', fail: 'محفوظ على هذا الجهاز (بلا اتصال)' }[s];
@@ -395,6 +396,7 @@ const App = {
       case 'sound': Dev.set('sound', Dev.get().sound ? 0 : 1); App.render(); break;
       case 'big': Dev.set('big', Dev.get().big ? 0 : 1); if (Dev.get().big) document.documentElement.dataset.big = '1'; else delete document.documentElement.dataset.big; App.render(); break;
       case 'preview-off': App.endPreview(); break;
+      case 'calm': Dev.set('calm', Dev.get().calm ? 0 : 1); Fx.apply(); App.render(); break;
       case 'certs': { const c = $('#certs'); if (c) c.scrollIntoView({ behavior: 'smooth' }); break; }
       case 'link': Views.linkDialog(); break;
       case 't-stage': Dev.set('testStage', Dev.get().testStage === '2' ? '1' : '2'); App.render(); break;
@@ -525,7 +527,7 @@ const Views = {
     $('#lgf', m.el).onsubmit = async e => {
       e.preventDefault();
       if ((App.lgBlock || 0) > now()) { $('#lgm', m.el).textContent = 'انتظر قليلاً ثم حاول مرة أخرى'; return; }
-      if (await Prof.check(pid, inp.value)) { m.close(); App.lgFails = 0; Kid.use(pid); Snd.win(); App.go(Kid.get().pledge ? 'map' : 'newplayer'); }
+      if (await Prof.check(pid, inp.value)) { m.close(); App.lgFails = 0; const card = $('.player[data-p="' + pid + '"]'); Fx.takeoff(card, Object.assign({}, App.lookOf(Kid.of(pid), false), { fx: '', pet: '' }), () => { Kid.use(pid); App.go(Kid.get().pledge ? 'map' : 'newplayer'); }); }
       else { App.lgFails = (App.lgFails || 0) + 1; if (App.lgFails >= 5) { App.lgBlock = now() + 30000; App.lgFails = 0; } Snd.bad(); inp.value = ''; $('#lgm', m.el).textContent = 'كلمة المرور غير صحيحة'; inp.classList.add('wrong'); }
     };
   },
@@ -553,7 +555,7 @@ const Views = {
         '<p>داخل عُقاب كل شيء وهمي وآمن: الطرفية، والشبكة، والمواقع. جرّب فيها ما تشاء.</p>' +
         '<p>وإذا رأيت شيئاً غريباً في موقع حقيقي، أخبر أخاك ولا تجرّب عليه شيئاً.</p>' +
         '<label class="row" style="margin-top:10px;font-weight:800;cursor:pointer"><input type="checkbox" id="agree" style="width:24px;height:24px"> قرأت العهد وأوافق عليه</label></div>' +
-        '<button class="btn wide" data-n="4" id="agreeBtn" disabled>أعاهدك يا عُقاب</button>';
+        '<button class="btn wide" data-n="4" id="agreeBtn" disabled>أعدك يا عُقاب</button>';
     }
     h += '</div>';
     return {
@@ -695,6 +697,7 @@ const Views = {
           svg.innerHTML = o;
         });
         draw(); requestAnimationFrame(draw); setTimeout(draw, 350); window.onresize = () => { if (App.route[0] === 'map') draw(); };
+        setTimeout(Fx.map, 60);
         const c = $('.nd.cur'); if (c && !(App.mapSeen === pid)) { App.mapSeen = pid; } if (c && innerWidth >= 1000) { const y = c.getBoundingClientRect().top + scrollY - innerHeight * .42; if (y > 120) window.scrollTo(0, y); }
       }
     };
@@ -798,7 +801,7 @@ const Views = {
       h += '<h3 style="border-inline-start:6px solid ' + DOMAINS[dm][1] + ';padding-inline-start:10px;border-radius:3px">' + DOMAINS[dm][0] + '</h3><div class="medals">' + ms.map(m => '<div class="medal ' + (k.M[m] ? '' : 'no') + '">' + Art.medal(MEDALS[m].ic, DOMAINS[dm][1], !!k.M[m]) + '<b>' + esc(MEDALS[m].n) + '</b><small>' + esc(MEDALS[m].how) + '</small></div>').join('') + '</div>';
     }
     h += Cert.section(D);
-    h += '<div class="sec-h"><h2>الإعدادات</h2></div><div class="card"><div class="row"><button class="btn sec" data-act="sound">' + ic(d.sound ? 'sound' : 'mute', 20) + (d.sound ? 'الصوت يعمل' : 'الصوت مكتوم') + '</button><button class="btn sec" data-act="big">' + (d.big ? 'خط عادي' : 'خط كبير') + '</button><button class="btn sec" data-act="link">🔗 ' + (d.fam ? 'رمز الربط: <span class="mono">' + esc(d.fam) + '</span>' : 'إضافة رمز الربط') + '</button></div><p class="muted" style="font-size:.85em;margin-top:10px">رقم هذا الجهاز: <span class="mono">' + esc(d.id) + '</span></p></div>';
+    h += '<div class="sec-h"><h2>الإعدادات</h2></div><div class="card"><div class="row"><button class="btn sec" data-act="sound">' + ic(d.sound ? 'sound' : 'mute', 20) + (d.sound ? 'الصوت يعمل' : 'الصوت مكتوم') + '</button><button class="btn sec" data-act="big">' + (d.big ? 'خط عادي' : 'خط كبير') + '</button><button class="btn sec" data-act="calm">' + (d.calm ? '🕊️ الحركات: هادئة' : '🦅 الحركات: كاملة') + '</button><button class="btn sec" data-act="link">🔗 ' + (d.fam ? 'رمز الربط: <span class="mono">' + esc(d.fam) + '</span>' : 'إضافة رمز الربط') + '</button></div><p class="muted" style="font-size:.85em;margin-top:10px">رقم هذا الجهاز: <span class="mono">' + esc(d.id) + '</span></p></div>';
     return { html: h };
   },
 
@@ -842,7 +845,7 @@ const Lesson = {
     if (text) h += '<div class="mentor">' + Art.eagle(mood, L.rank, night) + '<div class="bubble">' + md(text) + '<div id="simple"></div></div></div>';
     h += '<div id="stage"></div><div id="fb"></div>';
     h += '<div class="lfoot">' + (L.i > 0 ? '<button class="btn sec bk" data-l="back" aria-label="الخطوة السابقة" title="الخطوة السابقة">→<span class="wide"> السابق</span></button>' : '') + (s.s ? '<button class="btn sec" data-l="simple">' + ic('bulb', 20) + '<span class="wide">اشرح لي بطريقة أبسط</span><span class="narrow">اشرح أبسط</span></button>' : '') + '<button class="btn' + (L.ok || App.tester() ? '' : ' wait') + '" data-l="next" id="nextBtn" aria-disabled="' + (L.ok ? 'false' : 'true') + '">' + (L.i === total - 1 ? 'أنهيت الدرس!' : 'التالي') + '</button></div>';
-    const root = $('#lesson'); root.innerHTML = h;
+    const root = $('#lesson'); root.innerHTML = h; Fx.step(L, L.shown); L.shown = L.i;
     const stage = $('#stage');
     const api = recap ? Lesson.quietApi(L) : Lesson.api(s, L);
     try { if (recap && Steps.recap(s, stage)) { } else Steps.render(s, stage, api, L); } catch (e) { App.err((e && e.message) || e); stage.innerHTML = '<div class="feedback bad">حدث خطأ في هذا الجزء. اضغط التالي.</div>'; api.done(); }
@@ -887,7 +890,7 @@ const Lesson = {
   fb(ok, msg, why) {
     const f = $('#fb'); if (!f) return;
     f.innerHTML = '<div class="feedback ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✅ ' : '❌ ') + md(msg) + (why ? '<div class="why">' + md(why) + '</div>' : '') + '</div>';
-    if (ok) Snd.ok(); else Snd.bad();
+    if (ok) { Snd.ok(); Fx.burst($('.opt.right') || f, 9); } else { Snd.bad(); const m = $('.mentor .eagle'); if (m && !Fx.off()) m.animate([{ transform: 'none' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(3deg)' }, { transform: 'none' }], { duration: 420 }); }
     f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   },
   finish() {
@@ -911,10 +914,10 @@ const Lesson = {
     const idx = L.u.lessons.indexOf(L.l); const nx = L.u.lessons[idx + 1];
     const night = document.documentElement.dataset.stage === '2';
     App.lessonKey = null; App.celeOK = true;
-    $('#lesson').innerHTML = '<div style="text-align:center;padding-top:30px">' + Art.eagle('happy', D.rank, night).replace('class="eagle"', 'class="eagle" style="width:210px"') + '<h1>أحسنت!</h1><p>أنهيت درس «' + esc(L.l.title) + '»</p>' + (gain > 0 ? '<p class="big-num"><bdi>+' + gain + ' XP</bdi></p>' : '<p class="muted">راجعت الدرس مرة أخرى. ممتاز!</p>') + (perf ? '<p class="perf">🎯 بلا أي خطأ! ' + Art.plumeIcon(22) + ' +3</p>' : flawless ? '<p class="perf">🎯 بلا أي خطأ! ' + (Fly.redoLeft() > 0 ? 'لكنك أنهيته بسرعة كبيرة. اقرأه بهدوء لتربح ريشاته.' : 'أخذت ريش الإعادة لهذا اليوم. أعده غداً لتربح ريشاته.') + '</p>' : '') +
+    $('#lesson').innerHTML = '<div class="finish" style="text-align:center;padding-top:30px">' + Art.eagle('happy', D.rank, night).replace('class="eagle"', 'class="eagle" style="width:210px"') + '<h1>أحسنت!</h1><p>أنهيت درس «' + esc(L.l.title) + '»</p>' + (gain > 0 ? '<p class="big-num"><bdi>+' + gain + ' XP</bdi></p>' : '<p class="muted">راجعت الدرس مرة أخرى. ممتاز!</p>') + (perf ? '<p class="perf">🎯 بلا أي خطأ! ' + Art.plumeIcon(22) + ' +3</p>' : flawless ? '<p class="perf">🎯 بلا أي خطأ! ' + (Fly.redoLeft() > 0 ? 'لكنك أنهيته بسرعة كبيرة. اقرأه بهدوء لتربح ريشاته.' : 'أخذت ريش الإعادة لهذا اليوم. أعده غداً لتربح ريشاته.') + '</p>' : '') +
       '<div class="row" style="justify-content:center">' + (nx ? '<a class="btn" href="#/lesson/' + L.u.id + '/' + nx.id + '">الدرس التالي</a>' : (!L.u.project ? '<a class="btn gold" href="#/test/' + L.u.id + '">اختبار الإتقان</a>' : Cert.fresh(D) ? '<a class="btn gold" href="#/cert/' + Cert.LIST.slice().reverse().find(c => Cert.open(c, D)).id + '">🎓 شهادتك جاهزة!</a>' : '<a class="btn gold" href="#/map">الرحلة</a>')) + '<a class="btn sec" href="#/unit/' + L.u.id + '">قائمة الدروس</a></div></div>';
     if (first) { Snd.win(); confetti(70); }
-    setTimeout(App.checkCele, 900); setTimeout(Fly.settle, 700);
+    Fx.swoop($('.finish')); setTimeout(App.checkCele, 1500); setTimeout(Fly.settle, 1100);
   }
 };
 
@@ -1036,12 +1039,12 @@ const Test = {
     App.celeOK = true;
     const idx = C.units.indexOf(T.u); const nu = T.u.side ? null : C.units.slice(idx + 1).find(x => !x.side); const isle = C.units.find(x => x.side && x.after === T.u.id);
     const tags = uniq(T.wrong.filter(Boolean));
-    let h = '<div style="text-align:center;padding-top:24px">' + Art.eagle(pass ? 'happy' : 'think', D.rank).replace('class="eagle"', 'class="eagle" style="width:140px"') +
+    let h = '<div class="finish" style="text-align:center;padding-top:24px">' + Art.eagle(pass ? 'happy' : 'think', D.rank).replace('class="eagle"', 'class="eagle" style="width:140px"') +
       '<h1>' + (pass ? (wasPassed ? 'ممتاز مرة أخرى!' : 'أتقنت الوحدة!') : 'اقتربت!') + '</h1><p class="big-num">' + sc + '%</p><div class="stars big">' + '★'.repeat(sc >= 100 ? 3 : sc >= 90 ? 2 : sc >= 80 ? 1 : 0) + '<i>' + '★'.repeat(3 - (sc >= 100 ? 3 : sc >= 90 ? 2 : sc >= 80 ? 1 : 0)) + '</i></div><p>' + T.right + ' من ' + T.qs.length + ' إجابات صحيحة</p>' + (gain > 0 ? '<p><b style="color:var(--gold)"><bdi>+' + gain + ' XP</bdi></b></p>' : '');
     if (pass) h += !wasPassed && nu ? '<p>فُتحت لك الوحدة التالية: <b>' + esc(nu.title) + '</b> 🔓</p><a class="btn gold" href="#/unit/' + nu.id + '">ادخلها الآن</a>' + (isle ? '<p style="margin-top:14px">🏝️ وظهرت على الخريطة جزيرة: <b>' + esc(isle.title) + '</b></p>' : '') : '<a class="btn" href="#/map">الرحلة</a>';
     else h += '<p>تحتاج 80% على الأقل. لا بأس! راجع هذه الأفكار ثم حاول مرة أخرى:</p>' + (tags.length ? '<div class="tagbox" style="justify-content:center">' + tags.map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>' : '') + '<div class="row" style="justify-content:center"><a class="btn" href="#/test/' + T.u.id + '">حاول مرة أخرى</a><a class="btn sec" href="#/unit/' + T.u.id + '">راجع الدروس</a></div>';
     h += '</div>';
-    $('#test').innerHTML = h;
+    $('#test').innerHTML = h; Fx.swoop($('.finish'));
     if (pass && !wasPassed) { Snd.fanfare(); confetti(120); } else if (pass) Snd.win();
     setTimeout(App.checkCele, 1200);
   }
@@ -1077,9 +1080,9 @@ const Review = {
   finish() {
     const R = Review.cur, enough = R.right * 2 >= R.qs.length; const first = enough && Kid.task('review'); Kid.save(); Lesson.leave('today');
     App.celeOK = true;
-    $('#rev').innerHTML = '<div style="text-align:center;padding-top:30px">' + Art.eagle('happy', App.derive().rank).replace('class="eagle"', 'class="eagle" style="width:130px"') + '<h1>انتهت المراجعة!</h1><p class="big-num">' + R.right + ' / ' + R.qs.length + '</p><p>كل سؤال تتذكّره يبتعد موعده أكثر، وكل سؤال تنساه يعود غداً.</p>' + (enough ? '' : '<p><b>أجب عن نصف الأسئلة صحيحاً لتُحسب المراجعة اليوم.</b></p>') + '<div class="row" style="justify-content:center">' + (enough ? '' : '<a class="btn gold" href="#/review">حاول مرة أخرى</a>') + '<a class="btn' + (enough ? '' : ' sec') + '" href="#/today">مهام اليوم</a></div></div>';
+    $('#rev').innerHTML = '<div class="finish" style="text-align:center;padding-top:30px">' + Art.eagle('happy', App.derive().rank).replace('class="eagle"', 'class="eagle" style="width:130px"') + '<h1>انتهت المراجعة!</h1><p class="big-num">' + R.right + ' / ' + R.qs.length + '</p><p>كل سؤال تتذكّره يبتعد موعده أكثر، وكل سؤال تنساه يعود غداً.</p>' + (enough ? '' : '<p><b>أجب عن نصف الأسئلة صحيحاً لتُحسب المراجعة اليوم.</b></p>') + '<div class="row" style="justify-content:center">' + (enough ? '' : '<a class="btn gold" href="#/review">حاول مرة أخرى</a>') + '<a class="btn' + (enough ? '' : ' sec') + '" href="#/today">مهام اليوم</a></div></div>';
     if (first) { Snd.win(); confetti(50); }
-    setTimeout(App.checkCele, 900);
+    Fx.swoop($('.finish')); setTimeout(App.checkCele, 1500);
   }
 };
 

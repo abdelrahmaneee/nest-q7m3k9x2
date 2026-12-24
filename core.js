@@ -371,16 +371,31 @@ const Snd = (() => {
     const t0 = a.currentTime + delay; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + .015); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
     o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + d + .05);
   }
+  /* wind and wings: filtered noise, no melodies anywhere in the app */
+  let buf = null;
+  function air(d, f0, f1, v, delay = 0, q = 1.2) {
+    if (!Dev.get().sound) return; const a = c(); if (!a) return;
+    if (!buf) { buf = a.createBuffer(1, a.sampleRate, a.sampleRate); const x = buf.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; }
+    const n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t0 = a.currentTime + delay; n.buffer = buf; n.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + d);
+    g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + d * .35); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); n.connect(f).connect(g).connect(a.destination); n.start(t0); n.stop(t0 + d + .05);
+  }
+  /* one call of the eagle: a short falling cry */
+  function cry(delay = 0, v = .05) {
+    if (!Dev.get().sound) return; const a = c(); if (!a) return; const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + delay; o.type = 'sawtooth'; o.frequency.setValueAtTime(1500, t0); o.frequency.linearRampToValueAtTime(2300, t0 + .07); o.frequency.exponentialRampToValueAtTime(1250, t0 + .5); const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 1.6;
+    g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + .06); g.gain.exponentialRampToValueAtTime(.0001, t0 + .52); o.connect(f).connect(g).connect(a.destination); o.start(t0); o.stop(t0 + .6); air(.45, 2600, 1500, v * .5, t0 - a.currentTime, 3);
+  }
+  const flap = (n = 2, delay = 0, v = .16) => { for (let i = 0; i < n; i++) air(.17, 240, 620, v, delay + i * .2, .8); };
   return {
-    click() { tone(660, .07, 'triangle', .06); },
-    ok() { tone(660, .12, 'sine', .12); tone(990, .2, 'sine', .12, .09); },
-    bad() { tone(220, .22, 'square', .05); tone(180, .25, 'square', .04, .1); },
-    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'triangle', .1, i * .12)); },
-    fanfare() { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i === 6 ? .6 : .18, 'triangle', .11, i * .13)); },
+    click() { tone(660, .05, 'triangle', .05); },
+    ok() { tone(880, .09, 'sine', .11); tone(880, .14, 'sine', .1, .11); },
+    bad() { tone(200, .2, 'square', .04); },
+    win() { flap(2); cry(.32, .04); },
+    fanfare() { flap(4); cry(.5, .055); air(1, 500, 1800, .05, .3); },
     key() { tone(1200 + Math.random() * 300, .03, 'square', .015); },
-    coin() { tone(988, .09, 'triangle', .1); tone(1319, .28, 'triangle', .1, .08); },
-    combo(n) { [523, 659, 784, 988, 1175].slice(0, Math.min(5, n)).forEach((f, i) => tone(f, .12, 'triangle', .09, i * .06)); },
-    whoosh() { tone(300, .3, 'sawtooth', .03); tone(600, .3, 'sawtooth', .02, .05); }
+    coin() { [0, .07, .14].forEach(d => tone(1900, .06, 'triangle', .06, d)); },
+    combo(n) { flap(Math.min(4, Math.ceil(n / 3) + 1)); },
+    whoosh() { air(.45, 300, 1500, .12); },
+    flap, cry
   };
 })();
 

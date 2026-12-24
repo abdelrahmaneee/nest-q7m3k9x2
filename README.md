@@ -18,3 +18,7 @@ generators that give the same puzzle on both devices for the same seed. Nothing 
 ## Certificates, tour, guide
 - `cert.js`: six certificates (`Cert.LIST`, one per land + CTF + the whole journey) and six designs (`Cert.STYLES`, `Cert.bg`), drawn on a canvas and saved as PDF or PNG. The chosen design is `look.ct`.
 - `tour.js`: `Tour.steps()` (welcome tour, once per account: `X.tour`), `Tour.LESSON` (hints in the first lesson: `X.tour2`), `Tour.first` (five first steps, 10 feathers) and `Tour.guide` (`#/guide`).
+
+## Motion and sound
+- `motion.js` (`Fx`): flights between pages (at most one every 25 s), the flight to a newly opened unit, progress bird, landing at the end of a lesson, touch replies (`Fx.SAY`), counters, envelope courier. Off with «الحركات: هادئة» (`Dev.calm`), with reduced motion, and by itself on weak devices.
+- Sounds (`Snd` in core.js) are wind, wings, an eagle call and short ticks. No melodies.

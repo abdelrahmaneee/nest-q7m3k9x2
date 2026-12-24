@@ -149,7 +149,7 @@
       story: 'هذه المرة شفّر المبرمج كلمة السر بـ XOR. لكنه ارتكب خطأً كبيراً: ترك **المفتاح** مكتوباً في الكود نفسه! 🤦',
       env: { type: 'py', code: 'KEY = 23\nenc = [' + Array.from('OQAB{k3y_1n_c0d3_0opS}').map(c => c.charCodeAt(0) ^ 23).join(', ') + ']\n\ndef check(pw):\n    return [ord(c) ^ KEY for c in pw] == enc\n\n# XOR مرتين بنفس المفتاح يرجع الأصل!\n' },
       flag: 'OQAB{k3y_1n_c0d3_0opS}',
-      hints: ['تذكّر سحر XOR: `(x ^ KEY) ^ KEY == x`', 'لكل رقم n في enc، الحرف الأصلي هو `chr(n ^ KEY)`', '`print("".join(chr(n ^ KEY) for n in enc))`'],
+      hints: ['تذكّر خاصية XOR: `(x ^ KEY) ^ KEY == x`', 'لكل رقم n في enc، الحرف الأصلي هو `chr(n ^ KEY)`', '`print("".join(chr(n ^ KEY) for n in enc))`'],
       solution: 'عملنا XOR لكل رقم مع نفس المفتاح المكتوب في الكود، فرجعت كلمة السر الأصلية.',
       defend: 'التشفير قوي بقدر **سرية المفتاح**. مفتاح مكتوب داخل الكود = لا تشفير. المفاتيح تُحفظ في أماكن محمية منفصلة.'
     },

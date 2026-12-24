@@ -13,7 +13,7 @@ const Shop = {
     /* costumes: night */
     ['cos', 'rider', 'سائق الضوء', 180, 'b', 2], ['cos', 'wolf', 'الذئب الليلي', 220, 'b', 2], ['cos', 'dragon', 'تنين النيون', 280, 'b', 2], ['cos', 'galaxy', 'قائد المجرّة', 300, 'b', 2], ['cos', 'mecha', 'المقاتل الآلي', 340, 'b', 2],
     ['cos', 'neoncat', 'قطة النيون', 180, 'g', 2], ['cos', 'rose', 'وردة الليزر', 210, 'g', 2], ['cos', 'nbfly', 'فراشة الليل', 260, 'g', 2], ['cos', 'iceq', 'أميرة الثلج', 290, 'g', 2], ['cos', 'moonq', 'ملكة القمر', 340, 'g', 2],
-    ['cos', 'owl', 'بومة الحكمة', 150, 'a', 2], ['cos', 'aurora', 'حارس الشفق', 270, 'a', 2],
+    ['cos', 'owl', 'البومة الحكيمة', 150, 'a', 2], ['cos', 'aurora', 'حارس الشفق', 270, 'a', 2],
     /* extras */
     ['acc', 'bloom', 'وردة الرأس', 20, 'g', 0], ['acc', 'scarf', 'وشاح الطيّار', 25, 'a', 0], ['acc', 'bow', 'ربطة وردية', 30, 'g', 0], ['acc', 'shades', 'نظارة شمسية', 30, 'a', 0], ['acc', 'walkie', 'جهاز لاسلكي', 35, 'b', 0], ['acc', 'cap', 'قبعة رياضية', 40, 'b', 0], ['acc', 'goggles', 'نظارة الطيران', 40, 'a', 0], ['acc', 'book', 'كتاب الأسرار', 45, 'a', 0],
     ['acc', 'beads', 'عقد اللؤلؤ', 55, 'g', 0], ['acc', 'balloon', 'بالونات ملوّنة', 60, 'a', 0], ['acc', 'medal', 'وسام الشجاعة', 60, 'a', 0], ['acc', 'purse', 'حقيبة القلب', 70, 'g', 0], ['acc', 'kite', 'طائرة ورقية', 75, 'a', 0], ['acc', 'satchel', 'حقيبة ساعي البريد', 75, 'a', 0], ['acc', 'parasol', 'مظلة الألوان', 90, 'g', 0], ['acc', 'tablet', 'لوح الخرائط', 90, 'b', 0],
@@ -35,7 +35,7 @@ const Shop = {
     /* frames around the player's card */
     ['fr', 'wave', 'إطار الموج', 60, 'a', 0], ['fr', 'heart', 'إطار الورد', 80, 'g', 0], ['fr', 'circuit', 'إطار الدوائر', 80, 'b', 0], ['fr', 'ice', 'إطار الجليد', 100, 'a', 0], ['fr', 'fire', 'إطار النار', 120, 'b', 0], ['fr', 'gold', 'إطار الذهب', 150, 'a', 0], ['fr', 'neon', 'إطار النيون', 160, 'b', 0], ['fr', 'rain', 'إطار قوس قزح', 170, 'g', 0],
     /* titles under the name */
-    ['ti', 'star', 'نجم الكود', 20, 'a', 0], ['ti', 'lion', 'أسد الشبكة', 25, 'b', 0], ['ti', 'gem', 'جوهرة العُش', 25, 'g', 0], ['ti', 'fast', 'أسرع من الضوء', 30, 'b', 0], ['ti', 'bfly', 'فراشة البيانات', 30, 'g', 0], ['ti', 'brain', 'العقل المدبّر', 35, 'a', 0], ['ti', 'capt', 'القبطان', 40, 'b', 0], ['ti', 'prin', 'أميرة الشيفرات', 40, 'g', 0], ['ti', 'storm', 'قاهر العواصف', 45, 'b', 0], ['ti', 'moon', 'ضوء القمر', 45, 'g', 0]
+    ['ti', 'star', 'نجم الكود', 20, 'a', 0], ['ti', 'lion', 'أسد الشبكة', 25, 'b', 0], ['ti', 'gem', 'جوهرة العُش', 25, 'g', 0], ['ti', 'fast', 'أسرع من البرق', 30, 'b', 0], ['ti', 'bfly', 'فراشة البيانات', 30, 'g', 0], ['ti', 'brain', 'العقل اللامع', 35, 'a', 0], ['ti', 'capt', 'القبطان', 40, 'b', 0], ['ti', 'prin', 'أميرة الشيفرات', 40, 'g', 0], ['ti', 'storm', 'صديق الرياح', 45, 'b', 0], ['ti', 'moon', 'ضوء القمر', 45, 'g', 0]
   ].map(x => ({ key: x[0] + '.' + x[1], k: x[0], id: x[1], n: x[2] || Art.COLORS[x[1]][2], p: x[3], w: x[4], s: x[5] })),
   KINDS: [['cos', '👕', 'أزياء'], ['acc', '🎒', 'إضافات'], ['pet', '🐾', 'رفاق'], ['fx', '✨', 'مؤثرات'], ['bg', '🖼️', 'خلفيات'], ['col', '🪶', 'ألوان الريش'], ['th', '🖌️', 'ألوان الصفحة'], ['fr', '🔲', 'إطارات'], ['ti', '🏷️', 'ألقاب']],
   WHO: { b: 'للأولاد', g: 'للبنات', a: 'للجميع' },
@@ -170,7 +170,7 @@ const Shop = {
   },
   ask(it, night, done) {
     const pr = Shop.price(it), m = modal('<div class="mhero">' + Shop.thumb(it, night) + '</div><h2 style="text-align:center">تشتري «' + esc(it.n) + '»؟</h2><p style="text-align:center">بـ ' + cnt(pr, Fly.F_FE) + '. معك ' + Fly.bal(Kid.get()) + '، ويبقى ' + (Fly.bal(Kid.get()) - pr) + '.</p><div class="row"><button class="btn gold" style="flex:1" id="acb">نعم، اشترِه</button><button class="btn sec" data-close>لاحقاً</button></div>');
-    $('#acb', m.el).onclick = () => { const ok = Kid.buy(it.key, pr); if (ok) { Shop.wear(it, night); if ((Kid.get().look || {}).wish === it.key) Kid.setLook({ wish: '' }); Snd.win(); confetti(90); toast('🎉 صار لك: ' + esc(it.n)); } else Snd.bad(); m.close(); done(); };
+    $('#acb', m.el).onclick = () => { const ok = Kid.buy(it.key, pr); if (ok) { Shop.wear(it, night); if ((Kid.get().look || {}).wish === it.key) Kid.setLook({ wish: '' }); Snd.win(); confetti(90); toast('🎉 صار لك: ' + esc(it.n)); } else Snd.bad(); m.close(); done(); if (ok) Fx.dress(); };
   }
 };
 Shop.IDX = {}; Shop.ITEMS.forEach(x => { Shop.IDX[x.key] = x; });

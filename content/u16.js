@@ -3,7 +3,7 @@
     home: {
       oqab: {
         Downloads: { 'homework.pdf': '%PDF-1.7 واجب الرياضيات', 'free_skins.exe': 'MZ... برنامج مريب: ينسخ نفسه ويفتح باباً خلفياً', 'game_setup.exe': 'MZ... برنامج اللعبة الرسمي من المتجر', 'photo.jpg.exe': 'MZ... يتظاهر أنه صورة!' },
-        '.config': { autostart: { 'updater.sh': 'تشغيل تلقائي: /home/oqab/Downloads/free_skins.exe --hidden', 'music.sh': 'تشغيل تلقائي: مشغّل الموسيقى' } },
+        '.config': { autostart: { 'updater.sh': 'تشغيل تلقائي: /home/oqab/Downloads/free_skins.exe --hidden', 'music.sh': 'تشغيل تلقائي: مشغّل الصوت' } },
         'readme.txt': 'الحاسوب بطيء جداً منذ أمس، وتظهر نوافذ إعلانات غريبة. ساعدني يا عُقاب!'
       }
     }

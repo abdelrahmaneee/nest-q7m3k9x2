@@ -93,7 +93,7 @@
       front: '<g transform="rotate(-24 52 160)"><path d="M52 128V186"' + st('#2F6B2B', 9) + '/><path d="M52 128V186"' + st('#7CC46A', 5.500) + '/><path d="M48 146h8M48 166h8"' + st('#2F6B2B', 2) + '/><path d="M54 134C62 124 72 126 76 130C70 138 60 138 54 134Z" fill="#7CC46A"' + st('#2F6B2B', 1.4) + '/></g>'
     }),
     doctor: ({ st, clip, BODY }) => ({
-      body: clip('<path d="' + BODY + '" fill="#fff"/><path d="M70 90C84 112 92 130 94 178L58 178V90Z" fill="#7FD0E8"/><path d="M74 88C90 116 96 140 96 178"' + st('#AEBBCB', 2.4) + ' fill="none"/><path d="M104 140h20v16h-20z" fill="#EEF3F8"' + st('#AEBBCB', 1.6) + '/>') + '<path d="M109 145h10M114 140v10"' + st('#E0443E', 3.400) + '/>',
+      body: clip('<path d="' + BODY + '" fill="#fff"/><path d="M70 90C84 112 92 130 94 178L58 178V90Z" fill="#7FD0E8"/><path d="M74 88C90 116 96 140 96 178"' + st('#AEBBCB', 2.4) + ' fill="none"/><path d="M104 140h20v16h-20z" fill="#EEF3F8"' + st('#AEBBCB', 1.6) + '/>') + '<path d="M106 148h4l3-6l3 9l2-3h4"' + st('#E0443E', 2.200) + ' fill="none"/>',
       neck: '<path d="M72 92L70 112L86 104L94 118L108 104L136 98L138 90C116 103 90 103 72 92Z" fill="#fff"' + st('#AEBBCB') + '/><path d="M76 96C72 118 74 132 84 136C96 138 100 124 104 104"' + st('#33425F', 3.400) + ' fill="none"/><circle cx="84" cy="139" r="6.500" fill="#C9D5E3"' + st('#33425F', 2.200) + '/>', crest: 1,
       top: '<path d="M73 42C93 31 118 32 139 45"' + st('#33425F', 6) + ' fill="none"/><circle cx="96" cy="30" r="13" fill="#DCE8F5"' + st('#5B6B86', 2.600) + '/><circle cx="96" cy="30" r="4" fill="#33425F"/><path d="M87 25C90 21 94 19 98 19"' + st('#fff', 3) + ' fill="none"/>'
     })

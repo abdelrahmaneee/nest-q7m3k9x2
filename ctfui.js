@@ -112,7 +112,7 @@ const CTF = {
           const gain = App.derive().xp - before;
           $('input', f).disabled = true; $('button', f).disabled = true; const hb = $('#hb'); if (hb) hb.remove();
           Lesson.fb(true, 'التقطت العلم! 🚩 <bdi>+' + gain + ' XP</bdi>');
-          Snd.fanfare(); confetti(110);
+          Snd.fanfare(); confetti(110); Fx.flyby('f', { force: 1, look: { acc: 'flag' } });
           $('#after').innerHTML = CTF.afterHtml(ch); App.celeOK = true; App.paintTop();
           setTimeout(App.checkCele, 1500);
         };

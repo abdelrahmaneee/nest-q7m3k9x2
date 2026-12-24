@@ -246,7 +246,7 @@ Object.assign(Widgets, {
     const all = { open: 'افتح برنامجين: اضغط عليهما في الثلاجة 🧊', full: 'املأ الطاولة أكثر من طاقتها وراقب الطاهي', off: 'أطفئ الجهاز 🔌 وانظر: ماذا يبقى؟' };
     const G = (w.goals || ['open', 'full', 'off']).map(g => [g, all[g]]);
     const T = Lab.track(el, api, w, G, 'الثلاجة تحفظ كل شيء ببطء، والطاولة سريعة لكنها صغيرة وتُمسح عند الإطفاء.');
-    const APPS = [['🎮', 'لعبة', 4], ['🌐', 'متصفح', 2], ['🎵', 'موسيقى', 1], ['🎬', 'فيديو', 3], ['🖍️', 'رسم', 2]]; const CAP = 8; let ram = [], on = true;
+    const APPS = [['🎮', 'لعبة', 4], ['🌐', 'متصفح', 2], ['🎧', 'دروس صوتية', 1], ['🎬', 'فيديو', 3], ['🖍️', 'رسم', 2]]; const CAP = 8; let ram = [], on = true;
     const used = () => ram.reduce((a, k) => a + APPS[k][2], 0);
     const draw = (msg) => {
       const u = used(), over = u > CAP;
