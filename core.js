@@ -66,8 +66,8 @@ const K_KID = 'oqab_kid', K_COACH = 'oqab_coach', K_DEV = 'oqab_dev', K_BAK = 'o
 const SCHEMA = 2;
 const PIDS = ['k1', 'k2', 'k3', 'k4'];
 
-function emptyKid() { return { v: SCHEMA, g: 0, name: '', nameU: 0, pledge: 0, L: {}, T: {}, C: {}, M: {}, G: {}, R: {}, D: {}, E: {}, W: {}, MR: {}, X: {}, HQ: {}, ER: {}, F: {}, B: {}, look: null }; }
-function emptyCoach() { return { v: SCHEMA, pin: null, U: {}, msgs: {}, wk: null, wkh: {}, ctfU: {}, goal: null, HA: {}, vac: {} }; }
+function emptyKid() { return { v: SCHEMA, g: 0, name: '', nameU: 0, pledge: 0, L: {}, T: {}, C: {}, M: {}, G: {}, R: {}, D: {}, E: {}, W: {}, MR: {}, X: {}, HQ: {}, ER: {}, F: {}, B: {}, DR: {}, DU: {}, look: null }; }
+function emptyCoach() { return { v: SCHEMA, pin: null, U: {}, msgs: {}, wk: null, wkh: {}, ctfU: {}, goal: null, HA: {}, vac: {}, ex: {}, dq: {} }; }
 function emptyProf() { return { v: SCHEMA, list: {} }; }
 
 /* migrations: never drop unknown fields */
@@ -119,6 +119,11 @@ function mergeKid(a, b) {
   o.look = lww(a.look, b.look);
   /* feathers earned (F) and spent (B): fixed ids, the first record wins, nothing is lost */
   { const f1 = (x, y) => (x.t || 0) !== (y.t || 0) ? ((x.t || 0) < (y.t || 0) ? x : y) : (canon(x) > canon(y) ? x : y); o.F = mergeMap(a.F, b.F, f1); o.B = mergeMap(a.B, b.B, f1); }
+  /* surprise messages: an answered record always beats an unanswered one, then the first answer stays */
+  o.DR = mergeMap(a.DR, b.DR, (x, y) => (!!x.r !== !!y.r ? (x.r ? x : y) : (x.u || 0) !== (y.u || 0) ? ((x.u || 0) < (y.u || 0) ? x : y) : canon(x) > canon(y) ? x : y));
+  { const ids = Object.keys(o.DR); if (ids.length > 200) { ids.sort((p, q) => (o.DR[q].u || 0) - (o.DR[p].u || 0) || (p < q ? -1 : 1)); for (const id of ids.slice(200)) delete o.DR[id]; } }
+  /* missions for two: same mission = join both records; different ones = the solved one, then the earlier one */
+  o.DU = mergeMap(a.DU, b.DU, (x, y) => x.m === y.m ? { m: x.m, u: minD(x.u, y.u), o: minD(x.o, y.o), t: minD(x.t, y.t), w: maxN(x.w, y.w) } : !!x.t !== !!y.t ? (x.t ? x : y) : (x.u || 0) !== (y.u || 0) ? ((x.u || 0) < (y.u || 0) ? x : y) : canon(x) > canon(y) ? x : y);
   /* help requests: newest edit wins per request; keep the 40 newest */
   o.ER = mergeMap(a.ER, b.ER, lww); { const ids = Object.keys(o.ER); if (ids.length > 15) { ids.sort((p, q) => (o.ER[q].u || 0) - (o.ER[p].u || 0) || (p < q ? -1 : 1)); for (const id of ids.slice(15)) delete o.ER[id]; } }
   o.HQ = mergeMap(a.HQ, b.HQ, lww); { const ids = Object.keys(o.HQ); if (ids.length > 40) { ids.sort((p, q) => (o.HQ[q].t || 0) - (o.HQ[p].t || 0) || (p < q ? -1 : 1)); for (const id of ids.slice(40)) delete o.HQ[id]; } }
@@ -139,6 +144,8 @@ function mergeCoach(a, b) {
   o.ctfU = mergeMap(a.ctfU, b.ctfU, lww);
   o.goal = lww(a.goal, b.goal);
   o.vac = mergeMap(a.vac, b.vac, (x, y) => mergeMap(x, y, lww));
+  o.ex = mergeMap(a.ex, b.ex, lww);
+  o.dq = mergeMap(a.dq, b.dq, lww); { const ids = Object.keys(o.dq); if (ids.length > 40) { ids.sort((p, q) => o.dq[q].u - o.dq[p].u || (p < q ? -1 : 1)); for (const id of ids.slice(40)) delete o.dq[id]; } }
   o.HA = mergeMap(a.HA, b.HA, lww); { const ids = Object.keys(o.HA); if (ids.length > 120) { ids.sort((p, q) => (o.HA[q].u || 0) - (o.HA[p].u || 0) || (p < q ? -1 : 1)); for (const id of ids.slice(120)) delete o.HA[id]; } }
   return o;
 }
@@ -236,6 +243,8 @@ const Kid = (() => {
     flag(k) { if (!live()) return false; if (s.X[k]) return false; s.X[k] = now(); save(); return true; },
     typing(wpm) { if (!live()) return; const t = today(); t.ty = Math.max(t.ty || 0, wpm); ev('typing', { wpm }); save(); },
     weekly(id, ans) { if (!live()) return; s.W[id] = { d: (s.W[id] && s.W[id].d) || now(), ans: ans || '' }; ev('weekly', { id }); save(); },
+    drill(key, patch) { if (!live()) return; s.DR = s.DR || {}; const o = s.DR[key]; if (o && o.r) return; s.DR[key] = Object.assign({}, o || {}, patch, { u: now() }); if (patch.r) ev('drill', { id: patch.id, r: patch.r }); save(); },
+    duo(key, patch) { if (!live()) return; s.DU = s.DU || {}; let o = s.DU[key]; if (!o || o.m !== patch.m) o = { m: patch.m, u: now() }; if (patch.t && !o.t) ev('duo', { id: patch.m }); s.DU[key] = Object.assign({}, o, patch, { t: o.t || patch.t || 0, o: o.o || patch.o || now() }); save(); },
     msgRead(id) { if (!live()) return; if (!s.MR[id]) { s.MR[id] = now(); save(); } }
   };
 })();
@@ -277,7 +286,7 @@ const Sync = (() => {
   const local = name => name === 'coach' ? Coach.get() : name === 'p' ? Prof.get() : Kid.of(name);
   const paint = () => App.paintSync && App.paintSync();
   /* a device still on the previous version cannot merge these new fields; when they are the only difference, answer slowly so two devices never write back and forth */
-  const lite = x => { const o = Object.assign({}, x); delete o.F; delete o.B; delete o.vac; return o; };
+  const lite = x => { const o = Object.assign({}, x); delete o.F; delete o.B; delete o.vac; delete o.ex; delete o.dq; delete o.DR; delete o.DU; return o; };
   function attach(m) { api = m; state = 'wait'; start(); }
   function fail() { state = 'fail'; paint(); }
   function onDoc(name, val) {

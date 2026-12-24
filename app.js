@@ -86,6 +86,8 @@ const MEDALS = {
   perfect10: { n: 'عين لا تخطئ', ic: '🎯', d: 'fly', how: '10 دروس بلا أي خطأ' },
   quests30: { n: 'صقر المهام', ic: '🪶', d: 'fly', how: 'أنجز 30 مهمة صقور' },
   boss4: { n: 'قاهر الخصوم', ic: '👾', d: 'team', how: 'اهزم 4 خصوم أسبوعيين' },
+  duo3: { n: 'يد واحدة', ic: '🤝', d: 'team', how: 'أنجز 3 مهام مع أخيك' },
+  sharp5: { n: 'عين لا تُخدع', ic: '📩', d: 'safe', how: 'أحسن التصرّف في 5 رسائل مفاجئة' },
   duel5: { n: 'فارس المبارزات', ic: '⚔️', d: 'team', how: 'خُض 5 مبارزات' },
   teacher: { n: 'المعلّم', ic: '🧑‍🏫', d: 'team', how: 'علّم أخاك درساً، ويمنحها لك أخوك الكبير' },
   phone: { n: 'حارس الهاتف', ic: '📱', d: 'mob', how: 'راجع أذونات كل التطبيقات' },
@@ -150,7 +152,7 @@ const App = {
     Kid.tick(5, App.lessonKey);
     if (Math.random() < .2) Sync.schedule();
   },
-  refresh() { if (['lesson', 'test', 'ctfc', 'review', 'typing', 'newplayer'].includes(App.route[0])) { App.paintTop(); return; } App.render(); },
+  refresh() { if (['lesson', 'test', 'ctfc', 'review', 'typing', 'newplayer'].includes(App.route[0])) { App.paintTop(); return; } if (App.route[0] === 'duo' && Duo.busyTyping()) { Duo.soft(); return; } App.render(); },
   onKid() { Help.watch(); if (App.route[0] === 'coach' && CoachUI.open && CoachUI.tab === 'help' && !$('.modal') && !(document.activeElement && document.activeElement.matches('input,textarea'))) App.render(); App.paintTop(); clearTimeout(App.amT); App.amT = setTimeout(() => { App.autoMedals(); Fly.settle(); }, 300); App.checkCele(); },
   onCoach() { App.applyStage(); App.checkMsgs(); Help.watch(); },
 
@@ -250,7 +252,7 @@ const App = {
       if (D.crowns >= 3) give('crowns3');
       if (D.fly) { if (D.fly.peak >= 80) give('peak'); if (D.fly.back > 0) give('comeback'); }
       const fk = Object.keys(k.F || {}); const cn = p => fk.filter(x => x.startsWith(p)).length;
-      if (cn('pf.') >= 10) give('perfect10'); if (cn('q.') >= 30) give('quests30'); if (cn('b.') >= 4) give('boss4'); if (cn('du.') >= 5) give('duel5');
+      if (cn('pf.') >= 10) give('perfect10'); if (cn('q.') >= 30) give('quests30'); if (cn('b.') >= 4) give('boss4'); if (cn('du.') >= 5) give('duel5'); if (cn('mi.') >= 3) give('duo3'); if (cn('dr.') >= 5) give('sharp5');
       const pid = Kid.pid();
       if (Prof.comp().length > 1 && Prof.comp().some(x => x.id === pid)) {
         const lg = App.league(); let goals = 0, run = 0, best = 0;
@@ -320,7 +322,7 @@ const App = {
     if (r[0] === 'who' && Kid.pid() && Kid.get().pledge && !App.preview) { Kid.use(null); }
     App.route = r; if (Fly.sim && !['lab', 'fly', 'today'].includes(r[0])) Fly.sim = null;
     const D = App.applyStage();
-    const views = { night: Views.night, who: Views.who, newplayer: Views.newplayer, map: Views.map, unit: Views.unit, lesson: Views.lesson, test: Views.test, today: Views.today, review: Views.review, typing: Views.typing, glossary: Views.glossary, me: Views.me, look: Views.look, league: Views.league, coach: CoachUI.view, coachsetup: CoachUI.setup, ctf: Views.ctf, ctfc: Views.ctfc, next: Views.next, lab: (r, D) => Expo.view(r, D), weekly: Views.weekly, fly: Fly.page, cards: Fly.cards, mistakes: Fly.mistakes, duel: Fly.duel };
+    const views = { night: Views.night, who: Views.who, newplayer: Views.newplayer, map: Views.map, unit: Views.unit, lesson: Views.lesson, test: Views.test, today: Views.today, review: Views.review, typing: Views.typing, glossary: Views.glossary, me: Views.me, look: Views.look, league: Views.league, coach: CoachUI.view, coachsetup: CoachUI.setup, ctf: Views.ctf, ctfc: Views.ctfc, next: Views.next, lab: (r, D) => Expo.view(r, D), weekly: Views.weekly, fly: Fly.page, cards: Fly.cards, mistakes: Fly.mistakes, duel: Fly.duel, duo: () => Duo.page() };
     const v = views[r[0]] || Views.map;
     const app = $('#app'); document.body.dataset.r = r[0];
     const out = v(r, D) || {};
@@ -333,7 +335,7 @@ const App = {
     App.paintSync();
     Help.dock(); Help.paint();
     setTimeout(() => { App.checkCele(); App.checkMsgs(); Help.checkReplies(); Fly.welcome(); }, 400);
-    if (!App.preview) setTimeout(Fly.settle, 700);
+    if (!App.preview) { setTimeout(Fly.settle, 700); setTimeout(Duo.settle, 900); } setTimeout(Drill.arm, 1200);
   },
   topHtml(D) {
     const night = document.documentElement.dataset.stage === '2';
@@ -361,7 +363,7 @@ const App = {
     if (Prof.comp().length > 1) items.push(['league', 'cup', 'الأبطال']);
     if (App.tester()) items.push(['lab', 'eye', 'المعرض']);
     items.push(['me', 'hat', 'ملفي'], ['coach', 'lock', 'المدرب']);
-    const map = { unit: 'map', ctfc: 'ctf', next: 'ctf', weekly: 'today', glossary: 'me', look: 'me', cards: 'me', fly: 'today', mistakes: 'today', duel: 'today' };
+    const map = { unit: 'map', ctfc: 'ctf', next: 'ctf', weekly: 'today', glossary: 'me', look: 'me', cards: 'me', fly: 'today', mistakes: 'today', duel: 'today', duo: 'today' };
     const c = map[cur] || cur;
     const hn = Dev.get().role === 'coach' ? Help.pending().length : 0;
     t.innerHTML = '<div class="in">' + items.map(i => '<a href="#/' + i[0] + '"' + (c === i[0] ? ' aria-current="page"' : '') + ' style="position:relative">' + ic(i[1]) + i[2] + (i[0] === 'coach' ? '<b class="hdot"' + (hn ? '' : ' hidden') + '>' + hn + '</b>' : '') + '</a>').join('') + '</div>';
@@ -653,7 +655,7 @@ const Views = {
     const curU = C.units.find(u => !u.side && D.st[u.id].open && !D.st[u.id].passed);
     const nx = Views.nextLesson(D); const greet = k.name ? 'يا ' + esc(k.name) : 'يا بطل';
     let h = '<div class="mapwrap"><aside class="mside">' + Fly.card(pid) + (nx ? '<a class="btn gold wide go" href="' + nx.href + '">' + ic('play', 20) + '<span><small>أكمل من هنا</small>' + esc(nx.title) + '</span></a>' : '') +
-      '<div class="desk">' + Fly.questsHtml(pid) + Fly.bossCard(pid) + '</div></aside><section class="jmap">';
+      Duo.card(pid) + '<div class="desk">' + Fly.questsHtml(pid) + Fly.bossCard(pid) + '</div></aside><section class="jmap">';
     let part = 0, n = 0, z = 0; const ZZ = [0, 46, 72, 46, 0, -46, -72, -46];
     const node = (u, x) => {
       const s = D.st[u.id], cur = u === curU, pct = s.passed ? 100 : Math.round(s.ld / s.total * 100);
@@ -733,7 +735,7 @@ const Views = {
     ];
     tasks.forEach(t => { h += '<a class="task ' + (tk[t[0]] ? 'done' : '') + '" href="' + t[4] + '"><div class="ck">' + (tk[t[0]] ? '✓' : t[1]) + '</div><div style="flex:1"><b>' + t[2] + '</b><br><small class="muted">' + esc(t[3]) + '</small></div>' + ic('back', 20) + '</a>'; });
     { const dn = S.today.tasks, got = (k.F || {})['d.' + dayKey()]; h += '<div class="chest' + (dn === 3 ? ' open' : '') + '"><div class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < dn ? 'on' : '') + '"></i>').join('') + '</div><span>' + (dn === 3 ? 'صندوق اليوم مفتوح: +' + (got ? got.n : 5 + S.layer) + ' ريشات' : 'صندوق اليوم: ' + (5 + S.layer) + ' ريشات بعد ' + cnt(3 - dn, ['مهمة واحدة', 'مهمتين', 'مهام', 'مهمة'])) + '</span>' + Art.plumeIcon(26) + '</div>'; }
-    h += '</div><div>' + Fly.questsHtml(pid) + Fly.bossCard(pid);
+    h += '</div><div>' + Duo.card(pid) + Fly.questsHtml(pid) + Fly.bossCard(pid);
     h += '<div class="grid2"><a class="btn sec" href="#/mistakes">📓 دفتر الأخطاء</a>' + (Prof.comp().length > 1 && Prof.comp().some(p => p.id === pid) ? '<a class="btn sec" href="#/duel">⚔️ مبارزة مع أخي</a>' : '') + '</div>';
     // streak days
     h += '<div class="card"><h3 style="text-align:center;margin-top:0">🔥 سلسلتك: ' + (D.streak ? cnt(D.streak, F_DAY) : 'تبدأ اليوم!') + '</h3><div class="streak">';

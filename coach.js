@@ -51,7 +51,7 @@ const CoachUI = {
     if (!CoachUI.sel || (CoachUI.sel !== '*' && !Prof.one(CoachUI.sel))) CoachUI.sel = ps[0] ? ps[0].id : null;
     if (CoachUI.firstView !== false) { CoachUI.firstView = false; if (Help.pending().length) CoachUI.tab = 'help'; }
     const hn = Help.pending().length;
-    const tabs = [['help', '🙋 المساعدة' + (hn ? ' <b class="hdot inl">' + hn + '</b>' : '')], ['rep', 'تقرير الأسبوع'], ['day', 'الأيام'], ['prog', 'التقدّم'], ['ctl', 'التحكّم'], ['msg', 'الرسائل والتحدي'], ['ply', 'اللاعبون'], ['data', 'البيانات']];
+    const tabs = [['help', '🙋 المساعدة' + (hn ? ' <b class="hdot inl">' + hn + '</b>' : '')], ['rep', 'تقرير الأسبوع'], ['day', 'الأيام'], ['prog', 'التقدّم'], ['ctl', 'التحكّم'], ['extra', '🎯 مهام ومفاجآت'], ['msg', 'الرسائل والتحدي'], ['ply', 'اللاعبون'], ['data', 'البيانات']];
     let h = '<div class="row" style="justify-content:space-between;margin-top:10px"><h1 style="margin:0">لوحة المدرب</h1><span class="row" style="gap:6px"><button class="btn sm gold" id="ctest">🧪 حساب الاختبار</button><button class="btn sm sec" id="clk">' + ic('lock', 18) + 'قفل والخروج</button></span></div><p class="muted" style="margin:0;font-size:.85em">تُقفل وحدها عند الخروج منها أو بعد 3 دقائق بلا نشاط.</p>';
     h += '<div class="ctabs">' + tabs.map(t => '<button data-ct="' + t[0] + '" aria-pressed="' + (CoachUI.tab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
     if (['day', 'prog', 'ctl'].includes(CoachUI.tab)) {
@@ -143,6 +143,8 @@ const CoachUI = {
         else if (e.k === 'medal') { what = '🎖️ ميدالية: ' + esc((MEDALS[e.id] || {}).n || e.id); }
         else if (e.k === 'ctf') { const ch = C.ctf.find(x => x.id === e.id); what = '🚩 علم: ' + esc(ch ? ch.title : e.id); det = (e.h ? cnt(e.h, F_HINT) : 'بلا تلميحات') + (e.tr ? ' · ' + cnt(e.tr, F_TRY) + ' خاطئة' : ''); }
         else if (e.k === 'typing') { what = '⚡ إحماء الأصابع'; det = e.wpm + ' كلمة/دقيقة'; }
+        else if (e.k === 'drill') { const x = Drill.one(e.id); what = '📩 رسالة مفاجئة: ' + esc(x ? x.from : e.id); det = '<span class="pill ' + (e.r === 'ok' ? 'ok">أحسن التصرّف' : e.r === 'mid' ? 'warn">آمن' : 'bad">انخدع') + '</span>'; }
+        else if (e.k === 'duo') { const x = Duo.one(e.id); what = '🤝 حلّ نصفه في: ' + esc(x ? x.title : e.id); }
         else if (e.k === 'weekly') { what = '🏆 أجاب عن تحدّي الأسبوع'; }
         else what = esc(e.k);
         h += '<tr><td class="mono" style="white-space:nowrap">' + fmtTime(e.t) + '</td><td>' + what + '</td><td>' + det + '</td></tr>';
