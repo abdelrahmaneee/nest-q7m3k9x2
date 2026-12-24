@@ -109,13 +109,14 @@ const App = {
   preview: false, route: [], celeQ: [], celeOn: false, lessonKey: null, busy: false,
 
   boot() {
+    Clock.boot(); Clock.check(); setInterval(Clock.check, 30 * 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) Clock.check(); });
     buildIndex();
     const d = Dev.get();
     if (d.big) document.documentElement.dataset.big = '1';
     window.addEventListener('hashchange', () => App.render());
-    Kid.on(() => App.onKid());
-    Coach.on(() => App.onCoach());
-    Prof.on(() => { if (['who', 'league', 'coach'].includes(App.route[0])) App.render(); });
+    Kid.on(() => { App.lgC = null; App.onKid(); });
+    Coach.on(() => { App.lgC = null; App.onCoach(); });
+    Prof.on(() => { App.lgC = null; if (['who', 'league', 'coach'].includes(App.route[0])) App.render(); });
     const act = () => { App.lastAct = now(); };
     document.addEventListener('pointerdown', act, true);
     document.addEventListener('keydown', act, true);
@@ -161,7 +162,12 @@ const App = {
   xpItems(k) {
     const it = []; const noon = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd, 12).getTime(); };
     for (const key in k.L) if (k.L[key].d) it.push([k.L[key].d, 20]);
-    for (const u in k.T) if (k.T[u].p) it.push([k.T[u].p, 100 + Math.max(0, (k.T[u].b || 0) - 80) * 2]);
+    for (const u in k.T) if (k.T[u].p) {
+      /* a better score later belongs to the week it was reached in, so a finished week (and its crown) never changes afterwards */
+      const T = k.T[u]; let left = Math.max(0, (T.b || 0) - 80) * 2, best = 0; const at = Object.values(T.a || {}).filter(a => a.sc >= 80).sort((a, b) => a.t - b.t);
+      at.forEach(a => { const g = Math.min(left, Math.max(0, (a.sc - 80) * 2 - best)); if (a.t > T.p && g) { it.push([a.t, g]); left -= g; } best = Math.max(best, (a.sc - 80) * 2); });
+      it.push([T.p, 100 + left]);
+    }
     for (const m in k.M) if (MEDALS[m]) it.push([k.M[m], 50]);
     for (const id in k.C) if (k.C[id].d) { const ch = C.ctf.find(x => x.id === id); if (ch) it.push([k.C[id].d, Math.max(Math.round(ch.pts / 2), ch.pts - 15 * (k.C[id].h || 0))]); }
     const active = {};
@@ -175,27 +181,31 @@ const App = {
     }
     for (const w in k.W) it.push([k.W[w].d || 0, 50]);
     for (const x in k.X) if (x === 'final' || x.startsWith('p_')) { if (!(x === 'p_final' && k.X.final)) it.push([k.X[x], 200]); }
-    return { it, active };
+    const max = now() + 2 * 36e5; return { it: it.filter(x => x[0] <= max || dayKey(x[0]) === dayKey()), active };
   },
   weekStart(t) { const d = new Date(t || now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 1) % 7)); return d.getTime(); },
   /* family league: weekly XP per player, shared-goal bonus and crowns */
   league() {
+    const wk = t => App.weekStart(t), cur = wk(now()), c = App.lgC; if (c && !App.lgDemo && c.cur === cur && c.today === dayKey() && Date.now() - c.at < 4000) return c;
     const ps = Prof.comp(); const goal = (Coach.get().goal && Coach.get().goal.n) || 400;
-    const base = {}; ps.forEach(p => { base[p.id] = App.xpItems(Kid.of(p.id)).it; });
-    const wk = t => App.weekStart(t);
     const weeks = {}; // weekStart -> {pid: xp}
-    ps.forEach(p => base[p.id].forEach(([t, x]) => { const w = wk(t); weeks[w] = weeks[w] || {}; weeks[w][p.id] = (weeks[w][p.id] || 0) + x; }));
-    const cur = wk(now()); const bonus = {}; const crowns = {}; let lastWinner = null;
+    ps.forEach(p => App.xpItems(Kid.of(p.id)).it.forEach(([t, x]) => { const w = wk(t); weeks[w] = weeks[w] || {}; weeks[w][p.id] = (weeks[w][p.id] || 0) + x; }));
+    const bonus = {}, crowns = {};
+    /* the best of a finished week; equal points share the crown */
+    const top = W => { const m = Math.max(0, ...Object.values(W || {})); return ps.length > 1 && m > 0 ? ps.filter(p => W[p.id] === m).map(p => p.id) : []; };
     Object.keys(weeks).map(Number).sort().forEach(w => {
       const W = weeks[w]; const sum = Object.values(W).reduce((a, b) => a + b, 0);
-      if (ps.length > 1 && sum >= goal) ps.forEach(p => { if (W[p.id]) bonus[p.id] = (bonus[p.id] || 0) + 30; });
-      if (w < cur && ps.length > 1) { const best = Object.entries(W).sort((a, b) => b[1] - a[1]); if (best[0] && (!best[1] || best[0][1] > best[1][1])) { crowns[best[0][0]] = (crowns[best[0][0]] || 0) + 1; lastWinner = best[0][0]; } else lastWinner = null; }
+      if (ps.length > 1 && sum >= goal) ps.forEach(p => { if ((W[p.id] || 0) >= App.SHARE) bonus[p.id] = (bonus[p.id] || 0) + 30; });
+      if (w < cur) top(W).forEach(id => { crowns[id] = (crowns[id] || 0) + 1; });
     });
-    const prev = cur - 7 * 864e5; const pw = weeks[prev] || {}; const pr = Object.entries(pw).sort((a, b) => b[1] - a[1]);
-    const king = ps.length > 1 && pr[0] && (!pr[1] || pr[0][1] > pr[1][1]) ? pr[0][0] : null;
+    const pd = new Date(cur); pd.setDate(pd.getDate() - 7); const kings = top(weeks[pd.getTime()]);
     const thisWeek = weeks[cur] || {}; const sumNow = Object.values(thisWeek).reduce((a, b) => a + b, 0);
-    return { ps, goal, weeks, cur, thisWeek, sumNow, bonus, crowns, king };
+    const out = { ps, goal, weeks, cur, thisWeek, sumNow, bonus, crowns, kings, top, today: dayKey(), at: Date.now() }; if (!App.lgDemo) App.lgC = out; return out;
   },
+  SHARE: 40, /* points a player must bring himself to share the team rewards */
+  /* the king's costume belongs to last week's winner, for this week only */
+  kingWeek: () => dayKey(App.weekStart()),
+  isKing(pid) { return !!pid && (pid === 'kt' ? App.tester() : App.league().kings.includes(pid)); },
   derive(pid) {
     pid = pid || Kid.pid();
     const k = pid ? Kid.of(pid) : Kid.get();
@@ -223,7 +233,7 @@ const App = {
     let stage2 = passedOf(units.find(u => u.id === 'final2') || units[units.length - 1]) || testAll;
     const cu = Coach.stage2(pid); if (cu === 'open') stage2 = true; if (cu === 'lock') stage2 = false;
     const solved = Object.keys(k.C).filter(id => k.C[id].d && C.ctf.some(x => x.id === id));
-    const crowns = lg ? (lg.crowns[pid] || 0) : 0, king = lg ? lg.king === pid : false;
+    const crowns = lg ? (lg.crowns[pid] || 0) : 0, king = lg ? lg.kings.includes(pid) : false;
     /* night points: flags + part-3 work (everything after final2) — opens the night wardrobe */
     let np = 0; const i2 = units.findIndex(u => u.id === 'final2');
     units.slice(i2 + 1).forEach(u => {
@@ -236,7 +246,7 @@ const App = {
   /* the tester account («حساب المختبِر»): sees every lesson, costume, reward and screen; nothing it does leaves this device */
   tester() { return Kid.pid() === 'kt' && !App.preview && !Dev.get().testLock; },
   pname(pid) { return /^x\d$/.test(pid) ? Kid.of(pid).name : pid === 'kt' ? 'المختبِر 🧪' : pid === 'demo' ? 'لاعب جديد' : ((Prof.one(pid) || {}).name || ''); },
-  titleOf(k) { const t = TITLES.find(x => x[0] === ((k && k.look && k.look.title) || 't0')); const ok = t && (!t[2] || (k.M && k.M[t[2].medal]) || (App.tester() && k === Kid.get())); return ok ? t[1] : TITLES[0][1]; },
+  titleOf(k) { const st = Shop.title(k); if (st) return st; const t = TITLES.find(x => x[0] === ((k && k.look && k.look.title) || 't0')); const ok = t && (!t[2] || (k.M && k.M[t[2].medal]) || (App.tester() && k === Kid.get())); return ok ? t[1] : TITLES[0][1]; },
   /* medals that come from totals rather than one lesson */
   autoMedals() {
     if (!Kid.live() || App.amBusy) return; App.amBusy = true;
@@ -246,7 +256,7 @@ const App = {
       if (nL >= 25) give('lessons25'); if (nL >= 50) give('lessons50'); if (nL >= 100) give('lessons100');
       const tested = C.units.filter(u => !u.project); const s3 = tested.filter(u => D.st[u.id].stars === 3).length;
       if (s3 >= 5) give('stars5'); if (s3 === tested.length) give('starsall');
-      let rx = 0; for (const d in k.D) { let m = 0; for (const dv in k.D[d]) m = Math.max(m, k.D[d][dv].rx || 0); rx += m; } if (rx >= 50) give('review50');
+      let rx = 0; for (const d in k.D) { let m = 0; for (const dv in k.D[d]) m = Math.max(m, k.D[d][dv].rx || 0); rx += Math.min(10, m); } if (rx >= 50) give('review50');
       if (D.streak >= 7) give('streak7'); if (D.streak >= 14) give('streak14'); if (D.streak >= 30) give('streak30');
       if (Object.keys(k.W).length >= 5) give('weekly5');
       if (D.crowns >= 3) give('crowns3');
@@ -256,7 +266,7 @@ const App = {
       const pid = Kid.pid();
       if (Prof.comp().length > 1 && Prof.comp().some(x => x.id === pid)) {
         const lg = App.league(); let goals = 0, run = 0, best = 0;
-        Object.keys(lg.weeks).map(Number).sort().forEach(w => { const W = lg.weeks[w]; const sum = Object.values(W).reduce((a, b) => a + b, 0); if (sum >= lg.goal && W[pid]) goals++; if (w < lg.cur) { const r = Object.entries(W).sort((a, b) => b[1] - a[1]); const win = r[0] && r[0][0] === pid && (!r[1] || r[0][1] > r[1][1]); run = win ? run + 1 : 0; best = Math.max(best, run); } });
+        Object.keys(lg.weeks).map(Number).sort().forEach(w => { const W = lg.weeks[w]; const sum = Object.values(W).reduce((a, b) => a + b, 0); if (sum >= lg.goal && (W[pid] || 0) >= App.SHARE) goals++; if (w < lg.cur) { const win = lg.top(W).includes(pid); run = win ? run + 1 : 0; best = Math.max(best, run); } });
         if (goals >= 5) give('goals5'); if (best >= 2) give('win2');
       }
       const tracks = {}; C.ctf.forEach(c => { tracks[c.track] = tracks[c.track] || [0, 0]; tracks[c.track][1]++; if (k.C[c.id] && k.C[c.id].d) tracks[c.track][0]++; });
@@ -265,13 +275,16 @@ const App = {
   },
   /* the player's chosen look (with safe defaults) */
   lookOf(k, night) {
-    const L = (k && k.look) || {}; const s = night ? 's2' : 's1'; const cat = Art.LOOKS[s]; const v = L[s] || {};
-    return { cos: cat.cos.some(c => c[0] === v.cos) ? v.cos : cat.cos[0][0], col: cat.col.includes(v.col) ? v.col : cat.col[0], th: cat.th.some(t => t[0] === v.th) ? v.th : cat.th[0][0], acc: Art.ACC[L.acc] && Fly.owns(k, L.acc) ? L.acc : 'none' };
+    const L = (k && k.look) || {}; const s = night ? 's2' : 's1'; const cat = Art.LOOKS[s]; const v = L[s] || {}; const own = (kind, id) => Shop.wearable(k, kind, id, night);
+    const king = L.kw && L.kw === App.kingWeek() && App.isKing(Kid.idOf(k));
+    return {
+      cos: king ? (night ? 'kingn' : 'king') : cat.cos.some(c => c[0] === v.cos) || own('cos', v.cos) ? v.cos : cat.cos[0][0], col: cat.col.includes(v.col) || own('col', v.col) ? v.col : cat.col[0], th: cat.th.some(t => t[0] === v.th) || own('th', v.th) ? v.th : cat.th[0][0],
+      acc: own('acc', L.acc) ? L.acc : 'none', pet: own('pet', L.pet) ? L.pet : '', fx: own('fx', L.fx) ? L.fx : '', fr: own('fr', L.fr) ? L.fr : '', bg: own('bg', v.bg) ? v.bg : ''
+    };
   },
   look(night) { if (night == null) night = document.documentElement.dataset.stage === '2'; return App.lookOf(Kid.get(), night); },
   lookOpen(req, D) {
     if (!req || App.tester()) return true;
-    if (req.crown && ((D.crowns || 0) >= req.crown || D.king)) return true;
     if (req.xp != null) return D.xp >= req.xp;
     if (req.np != null) return (D.np || 0) >= req.np;
     if (req.medal) return !!Kid.get().M[req.medal];
@@ -322,7 +335,7 @@ const App = {
     if (r[0] === 'who' && Kid.pid() && Kid.get().pledge && !App.preview) { Kid.use(null); }
     App.route = r; if (Fly.sim && !['lab', 'fly', 'today'].includes(r[0])) Fly.sim = null;
     const D = App.applyStage();
-    const views = { night: Views.night, who: Views.who, newplayer: Views.newplayer, map: Views.map, unit: Views.unit, lesson: Views.lesson, test: Views.test, today: Views.today, review: Views.review, typing: Views.typing, glossary: Views.glossary, me: Views.me, look: Views.look, league: Views.league, coach: CoachUI.view, coachsetup: CoachUI.setup, ctf: Views.ctf, ctfc: Views.ctfc, next: Views.next, lab: (r, D) => Expo.view(r, D), weekly: Views.weekly, fly: Fly.page, cards: Fly.cards, mistakes: Fly.mistakes, duel: Fly.duel, duo: () => Duo.page() };
+    const views = { night: Views.night, who: Views.who, newplayer: Views.newplayer, map: Views.map, unit: Views.unit, lesson: Views.lesson, test: Views.test, today: Views.today, review: Views.review, typing: Views.typing, glossary: Views.glossary, me: Views.me, look: Shop.look, shop: Shop.shop, league: Views.league, coach: CoachUI.view, coachsetup: CoachUI.setup, ctf: Views.ctf, ctfc: Views.ctfc, next: Views.next, lab: (r, D) => Expo.view(r, D), weekly: Views.weekly, fly: Fly.page, cards: Fly.cards, mistakes: Fly.mistakes, duel: Fly.duel, duo: () => Duo.page() };
     const v = views[r[0]] || Views.map;
     const app = $('#app'); document.body.dataset.r = r[0];
     const out = v(r, D) || {};
@@ -343,7 +356,7 @@ const App = {
     return '<header class="top"><a class="brand" href="#/map">' + Art.logo(night) + '<span>' + 'عُقاب' + '</span></a><span class="sp"></span>' +
       '<span class="chip" title="سلسلة الأيام">' + ic('fire', 18) + '<span id="t-streak">' + D.streak + '</span></span>' +
       '<span class="chip c-xp" title="نقاط الخبرة">' + ic('star', 18) + '<span id="t-xp">' + D.xp + '</span></span>' +
-      '<a class="chip c-fe" href="#/look" title="ريشات ذهبية">' + Art.plumeIcon(18) + '<span id="t-fe">' + Fly.bal(Kid.get()) + '</span></a>' +
+      '<a class="chip c-fe" href="#/shop" title="ريشاتك الذهبية: افتح المتجر">' + Art.plumeIcon(18) + '<span id="t-fe">' + Fly.bal(Kid.get()) + '</span></a>' +
       '<button class="me-chip" data-act="switch" title="تبديل اللاعب">' + Art.eagle('idle', D.rank, night, null, { head: 1 }) + '<span class="nm">' + esc(App.pname(Kid.pid())) + '</span>' + (D.king ? ' <span class="crown">👑</span>' : '') + '</button></header>' +
       (Kid.pid() === 'kt' && !App.preview ? '<div class="tbar">🧪 <b>حساب المختبِر</b><span class="sp"></span>' + (App.route[0] === 'lab' ? '' : '<a class="btn sm sec" href="#/lab">🎁 المعرض</a>') + (App.tester() ? '<button class="btn sm sec" data-act="t-stage">' + (night ? '☀️ نهار' : '🌙 ليل') + '</button>' : '<button class="btn sm gold" data-act="t-open">🔓 افتح كل شيء</button>') + '</div>' : '') +
       '<div class="sync" id="sync"></div>';
@@ -354,6 +367,7 @@ const App = {
     const txt = { local: 'محفوظ على هذا الجهاز', wait: 'جارٍ الاتصال...', on: 'متصل ومحفوظ', fail: 'محفوظ على هذا الجهاز (بلا اتصال)' }[s];
     el.className = 'sync ' + (s === 'on' ? 'on' : s === 'wait' ? 'wait' : ''); el.innerHTML = '<i></i>' + txt;
   },
+  coachDevice: () => Dev.get().role === 'coach' || App.preview || Kid.pid() === 'kt',
   paintTabs(cur) {
     const t = $('#tabs'); const hide = ['who', 'newplayer', 'lesson', 'test', 'review', 'typing', 'coachsetup'].includes(cur) || !Kid.pid();
     t.classList.toggle('hide', hide); document.body.classList.toggle('rail', !hide); if (hide) return;
@@ -362,8 +376,8 @@ const App = {
     if (D.stage2) items.push(['ctf', 'flag', 'الأعلام']);
     if (Prof.comp().length > 1) items.push(['league', 'cup', 'الأبطال']);
     if (App.tester()) items.push(['lab', 'eye', 'المعرض']);
-    items.push(['me', 'hat', 'ملفي'], ['coach', 'lock', 'المدرب']);
-    const map = { unit: 'map', ctfc: 'ctf', next: 'ctf', weekly: 'today', glossary: 'me', look: 'me', cards: 'me', fly: 'today', mistakes: 'today', duel: 'today', duo: 'today' };
+    items.push(['shop', 'gift', 'المتجر'], ['me', 'hat', 'ملفي']); if (App.coachDevice()) items.push(['coach', 'lock', 'المدرب']); /* on the brothers' devices the coach panel is reached from the players' screen */
+    const map = { unit: 'map', ctfc: 'ctf', next: 'ctf', weekly: 'today', glossary: 'me', look: 'shop', cards: 'me', fly: 'today', mistakes: 'today', duel: 'today', duo: 'today' };
     const c = map[cur] || cur;
     const hn = Dev.get().role === 'coach' ? Help.pending().length : 0;
     t.innerHTML = '<div class="in">' + items.map(i => '<a href="#/' + i[0] + '"' + (c === i[0] ? ' aria-current="page"' : '') + ' style="position:relative">' + ic(i[1]) + i[2] + (i[0] === 'coach' ? '<b class="hdot"' + (hn ? '' : ' hidden') + '>' + hn + '</b>' : '') + '</a>').join('') + '</div>';
@@ -407,12 +421,13 @@ const App = {
     if (!d.seen[sk]) { d.seen[sk] = { rank: D.rank, medals: Object.assign({}, k.M), stage2: D.stage2, crowns: D.crowns, looks: openLooks() }; Dev.save(); return; }
     const s = d.seen[sk]; const q = [];
     if (!s.looks || App.tester()) { s.looks = openLooks(); if (App.tester()) s.stage2 = D.stage2; Dev.save(); }
-    for (const m in k.M) if (!s.medals[m] && MEDALS[m]) q.push(['medal', m]);
-    if (D.rank > s.rank) q.push(['rank', D.rank]);
+    const CS = k.CS || {}; for (const m in k.M) if (!s.medals[m] && MEDALS[m]) { if (CS['m.' + m]) s.medals[m] = 1; else q.push(['medal', m]); }
+    if (D.rank > s.rank) { if (CS['r.' + D.rank]) s.rank = D.rank; else q.push(['rank', D.rank]); }
     if (D.rank < s.rank) { s.rank = D.rank; Dev.save(); }
-    if ((D.crowns || 0) > (s.crowns || 0)) q.push(['crown', D.crowns]);
+    if (D.king && !CS['c.' + App.kingWeek()] && !App.tester()) q.push(['crown', App.kingWeek()]);
+    if (D.stage2 && !s.stage2 && CS.s2) { s.stage2 = true; Dev.save(); App.applyStage(); }
     if (D.stage2 && !s.stage2) q.push(['stage2']);
-    else { const st = D.stage2 ? 's2' : 's1'; const ol = openLooks(); const nw = Object.keys(ol).filter(x => !s.looks[x] && x.startsWith(st + '.')); if (nw.length) q.push(['look', nw[0]]); }
+    else { const st = D.stage2 ? 's2' : 's1'; const ol = openLooks(); const nw = Object.keys(ol).filter(x => !s.looks[x] && x.startsWith(st + '.') && (!CS['l.' + x] || (s.looks[x] = 1, false))); if (nw.length) q.push(['look', nw[0]]); }
     if (!D.stage2 && s.stage2) { s.stage2 = false; Dev.save(); App.applyStage(); }
     if (!q.length) return;
     const busy = ['lesson', 'test', 'ctfc', 'review', 'typing', 'who', 'newplayer'].includes(App.route[0]) && !App.celeOK;
@@ -427,7 +442,7 @@ const App = {
       el.remove(); App.celeOn = false;
       if (preview) { App.applyStage(); if (Kid.pid() === 'kt' && !CoachUI.open) { App.paintTop(); return; } App.go('coach'); App.render(); return; }
       const s = (Dev.get().seen || {})[App.seenKey()];
-      if (s) { if (kind === 'medal') s.medals[val] = 1; else if (kind === 'rank') s.rank = val; else if (kind === 'stage2') s.stage2 = true; else if (kind === 'crown') s.crowns = val; else if (kind === 'look') s.looks[val] = 1; Dev.save(); }
+      if (s) { if (kind === 'medal') s.medals[val] = 1; else if (kind === 'rank') s.rank = val; else if (kind === 'stage2') s.stage2 = true; else if (kind === 'look') s.looks[val] = 1; Dev.save(); Kid.celebrated({ medal: 'm.', rank: 'r.', crown: 'c.', look: 'l.' }[kind] ? { medal: 'm.', rank: 'r.', crown: 'c.', look: 'l.' }[kind] + val : 's2'); }
       /* on a finished lesson/test screen only the top bar is refreshed: a full render would restart that lesson */
       if (kind === 'stage2') { App.applyStage(); App.go('night'); } else if (['lesson', 'test', 'review', 'typing', 'ctfc'].includes(App.route[0])) { App.refresh(); setTimeout(App.checkCele, 400); } else App.render();
     };
@@ -444,14 +459,14 @@ const App = {
     }
     const night = document.documentElement.dataset.stage === '2';
     let lk = null; if (kind === 'look') { const [st, kk, id] = val.split('.'); const it = App.lookItems(st).find(x => x[0] === kk && x[1] === id); const cur = App.lookOf(Kid.get(), st === 's2'); lk = { st, kk, id, name: it ? it[2] : id, look: kk === 'cos' ? { cos: id, col: cur.col } : { cos: cur.cos, col: id } }; }
-    const prize = kind === 'look' ? Art.eagle('happy', 6, lk.st === 's2', lk.look) : kind === 'medal' ? Art.medal(MEDALS[val].ic, (DOMAINS[MEDALS[val].d] || DOMAINS.gen)[1]) : kind === 'crown' ? Art.eagle('happy', 6, night, Object.assign({}, App.look(night), night ? {} : { cos: 'king' })) : Art.hat(val);
+    const prize = kind === 'look' ? Art.eagle('happy', 6, lk.st === 's2', lk.look) : kind === 'medal' ? Art.medal(MEDALS[val].ic, (DOMAINS[MEDALS[val].d] || DOMAINS.gen)[1]) : kind === 'crown' ? Art.eagle('happy', 6, night, Object.assign({}, App.look(night), { cos: night ? 'kingn' : 'king' })) : Art.hat(val);
     const title = kind === 'look' ? (lk.kk === 'cos' ? 'زيّ جديد في خزانتك! 👕' : 'لون ريش جديد! 🎨') : kind === 'medal' ? 'ميدالية جديدة!' : kind === 'crown' ? 'بطل الأسبوع! 👑' : 'رتبة جديدة!';
     const sub = kind === 'look' ? '<p style="font-size:1.4em;font-weight:800">' + esc(lk.name) + '</p><p>جمعت نقاطاً كافية ففتحته! ' + (() => { const n = App.nextLook(lk.st === 's2', App.derive()); return n ? 'التالي: «' + esc(n.name) + '» بعد ' + n.need + ' نقطة.' : 'وفتحت كل شيء في هذه الخزانة 🏆'; })() + '</p>' : kind === 'medal' ? '<p style="font-size:1.4em;font-weight:800">' + esc(MEDALS[val].n) + '</p><p>' + esc(MEDALS[val].how) + '</p>'
-      : kind === 'crown' ? '<p>جمعت أكثر نقاط في الأسبوع الماضي! التاج معك طوال هذا الأسبوع، و<b>زي الملك</b> صار مفتوحاً في خزانتك.</p>'
+      : kind === 'crown' ? '<p>جمعت أكثر نقاط في الأسبوع الماضي! <b>زي الملك وتاجه لك حتى نهاية الجمعة</b>، ثم ينتقلان إلى بطل الأسبوع الجديد. دافع عن تاجك!</p>'
         : '<p style="font-size:1.4em;font-weight:800">' + esc(RANKS[val].n) + '</p><p>قبعتك البيضاء تطوّرت! ' + (RANKS[val + 1] ? 'الرتبة التالية: ' + RANKS[val + 1].n : 'وصلت لأعلى رتبة!') + '</p>';
     el.innerHTML = '<div class="rays"></div><p style="position:relative;opacity:.85">' + (preview ? 'معاينة · ' : '') + 'هدية من عُقاب</p><h2 style="position:relative">اضغط على البيضة لتفقس</h2>' +
       '<button class="gift" aria-label="افتح الهدية">' + Art.egg() + '</button>' +
-      '<div class="after hide" style="position:relative"><div class="prize">' + prize + '</div><h2>' + title + '</h2>' + sub + (kind === 'look' && !preview ? '<button class="btn gold" data-x="wear" style="min-width:200px;margin-bottom:8px">👕 ارتدِه الآن</button><br><button class="btn sec" data-x="ok" style="min-width:200px">لاحقاً</button>' : '<button class="btn gold" data-x="ok" style="min-width:200px">' + (preview ? 'إنهاء المعاينة' : 'رائع!') + '</button>') + '</div>';
+      '<div class="after hide" style="position:relative"><div class="prize">' + prize + '</div><h2>' + title + '</h2>' + sub + ((kind === 'look' || kind === 'crown') && !preview ? '<button class="btn gold" data-x="wear" style="min-width:200px;margin-bottom:8px">👕 ارتدِه الآن</button><br><button class="btn sec" data-x="ok" style="min-width:200px">لاحقاً</button>' : '<button class="btn gold" data-x="ok" style="min-width:200px">' + (preview ? 'إنهاء المعاينة' : 'رائع!') + '</button>') + '</div>';
     document.body.appendChild(el);
     el.addEventListener('click', e => {
       const g = e.target.closest('.gift');
@@ -459,7 +474,8 @@ const App = {
         g.classList.add('open'); Snd.fanfare(); confetti(); if (navigator.vibrate) try { navigator.vibrate([60, 40, 120]); } catch (x) { }
         setTimeout(() => { g.style.display = 'none'; $('h2', el).style.display = 'none'; $('.after', el).classList.remove('hide'); }, 650);
       }
-      if (e.target.closest('[data-x="wear"]') && lk) { const cur = Object.assign({}, (Kid.get().look || {})[lk.st] || {}); cur[lk.kk] = lk.id; Kid.setLook({ [lk.st]: cur }); finish(); return; }
+      if (e.target.closest('[data-x="wear"]') && kind === 'crown') { Kid.setLook({ kw: App.kingWeek() }); finish(); return; }
+      if (e.target.closest('[data-x="wear"]') && lk) { const cur = Object.assign({}, (Kid.get().look || {})[lk.st] || {}); cur[lk.kk] = lk.id; Kid.setLook(Object.assign({ [lk.st]: cur }, lk.kk === 'cos' ? { kw: '' } : {})); finish(); return; }
       if (e.target.closest('[data-x="ok"]')) finish();
     });
   },
@@ -467,7 +483,7 @@ const App = {
     if (App.preview || App.celeOn || $('.modal') || !Kid.pid()) return;
     if (['lesson', 'test', 'ctfc', 'who', 'newplayer', 'review', 'typing'].includes(App.route[0])) return;
     const c = Coach.get(), k = Kid.get(), pid = Kid.pid();
-    const unread = Object.entries(c.msgs || {}).filter(([id, m]) => (!m.to || m.to === '*' || m.to === pid) && !k.MR[id]).sort((a, b) => a[1].t - b[1].t);
+    const unread = Object.entries(c.msgs || {}).filter(([id, m]) => m.t >= (k.z || 0) && (!m.to || m.to === '*' || m.to === pid) && !k.MR[id]).sort((a, b) => a[1].t - b[1].t);
     if (!unread.length) return;
     const [id, m] = unread[0];
     Snd.win();
@@ -491,7 +507,7 @@ const Views = {
     const ps = Prof.list(); const fam = Dev.get().fam; const lg = Prof.comp().length > 1 ? App.league() : null;
     let h = '<div class="whohero">' + Art.scene({ h: 230 }) + '<div class="wh">' + Art.eagle('happy', 2, false, { cos: 'classic', col: 'natural' }) + '</div></div><h1 class="whot">' + (ps.length ? 'من سيطير الآن؟' : 'أهلاً بك في عُقاب!') + '</h1>';
     if (!fam) h += '<div class="card"><h3 style="margin-top:0">🔗 رمز الربط من أخيك الكبير</h3><p class="muted" style="margin:0 0 8px">اكتبه مرة واحدة على هذا الجهاز ليظهر حسابك وتقدّمك، ويتابعك أخوك.</p><div class="row" style="flex-wrap:nowrap"><input class="inp mono" id="wfam" dir="ltr" placeholder="XXXX-XXXX-XXXX"><button class="btn" id="wfb">ربط</button></div><p id="wfm" class="muted" style="font-size:.85em;margin:4px 0 0"></p></div>';
-    h += '<div class="players">' + ps.map(p => { const k = Kid.of(p.id); const D = App.derive(p.id); return '<div class="player" data-p="' + p.id + '" role="button" tabindex="0">' + Art.eagle(D.fly && D.fly.idle > 1 ? 'sleep' : 'idle', D.rank, false, App.lookOf(k, false)) + '<b>' + esc(p.name) + (lg && lg.king === p.id ? ' 👑' : '') + (p.nc ? ' 📚' : '') + '</b><small class="muted">' + esc(App.titleOf(k)) + ' · ' + esc(RANKS[D.rank].n) + '</small>' + (D.fly ? '<small class="pill">' + Fly.LAYERS[D.fly.layer].ic + ' المستوى ' + D.fly.lvl + '</small>' : '') + '</div>'; }).join('') +
+    h += '<div class="players">' + ps.map(p => { const k = Kid.of(p.id); const D = App.derive(p.id), lk = App.lookOf(k, false); return '<div class="player' + (lk.fr ? ' fr fr-' + lk.fr : '') + '" data-p="' + p.id + '" role="button" tabindex="0"><div class="pbg' + (lk.bg ? ' has' : '') + '">' + (lk.bg ? Art.scene({ h: 220, bg: lk.bg }) : '') + Art.eagle(D.fly && D.fly.idle > 1 ? 'sleep' : 'idle', D.rank, false, lk) + '</div><b>' + esc(p.name) + (lg && lg.kings.includes(p.id) ? ' 👑' : '') + (p.nc ? ' 📚' : '') + '</b><small class="muted">' + esc(App.titleOf(k)) + ' · ' + esc(RANKS[D.rank].n) + '</small>' + (D.fly ? '<small class="pill">' + Fly.LAYERS[D.fly.layer].ic + ' المستوى ' + D.fly.lvl + '</small>' : '') + '</div>'; }).join('') +
       (Prof.freeId() && ps.length < 4 ? '<div class="player add" data-new="1" role="button" tabindex="0"><span style="font-size:40px">＋</span>لاعب جديد</div>' : '') + '</div>';
     h += '<div class="sync" id="sync" style="justify-content:center"></div><div style="text-align:center;margin-top:22px"><a class="btn sec" href="#/coach" style="position:relative">' + ic('lock', 20) + 'لوحة المدرب' + (Dev.get().role === 'coach' && Help.pending().length ? '<b class="hdot">' + Help.pending().length + '</b>' : '') + '</a></div>';
     return {
@@ -527,7 +543,8 @@ const Views = {
         '<button class="btn wide" data-n="2">التالي</button>';
     } else if (st.step === 2) {
       const L = App.lookOf(Kid.get(), false);
-      h += '<div class="mentor">' + Art.eagle('happy', 0) + '<div class="bubble">اختر لوني ولون صفحتك! (تستطيع تغييرهما في أي وقت من «ملفي ← خزانتي»، وستفتح أزياء جديدة كلما جمعت نقاطاً.)</div></div>' + Views.lookPickers(false, App.derive()) + '<button class="btn wide" data-n="3" style="margin-top:12px">التالي</button>';
+      if (Kid.get().z && Kid.pid()) h += '<div class="card" style="text-align:center"><h2 style="margin-top:0">🌅 بداية جديدة يا ' + esc(App.pname(Kid.pid())) + '!</h2><p style="margin:0">أضفنا دروساً ومهام ومتجراً كبيراً للريش، فنبدأ الرحلة معاً من أولها. اسمك وكلمة مرورك كما هما.</p></div>';
+      h += '<div class="mentor">' + Art.eagle('happy', 0) + '<div class="bubble">اختر لوني ولون صفحتك! (تستطيع تغييرهما في أي وقت من «خزانتي»، وستفتح أزياء جديدة كلما جمعت نقاطاً، وتشتري غيرها بريشك الذهبي.)</div></div>' + Views.lookPickers(false, App.derive()) + '<button class="btn wide" data-n="3" style="margin-top:12px">التالي</button>';
     } else {
       h += '<div class="mentor">' + Art.eagle('think', 0) + '<div class="bubble">قبل أن ندخل، هذا عهد بيني وبينك. اقرأه جيداً.</div></div>' +
         '<div class="card"><h2 style="text-align:center">عهد عُقاب</h2>' +
@@ -577,7 +594,7 @@ const Views = {
     h += '<h3>🖌️ ألوان الصفحة</h3><div class="picks">' + cat.th.map(t => '<button class="pick' + (L.th === t[0] ? ' on' : '') + '" data-lk="' + s + '" data-k="th" data-v="' + t[0] + '" data-open="1"><span class="sw">' + TH[t[0]].map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' + t[1] + '</button>').join('') + '</div></div>';
     return h;
   },
-  reqText(r) { if (!r) return ''; if (r.xp != null) return 'يُفتح عند ' + r.xp + ' نقطة ⭐' + (r.crown ? ' (أو فوراً إذا صرت بطل الأسبوع 👑)' : ''); if (r.np != null) return 'يُفتح عند ' + r.np + ' نقطة ليلية 🌙'; if (r.medal) return 'يُفتح بميدالية «' + MEDALS[r.medal].n + '»'; if (r.rank != null) return 'يُفتح عند رتبة «' + RANKS[r.rank].n + '»'; if (r.crown) return 'يُفتح عندما تصبح بطل الأسبوع 👑'; if (r.flags) return 'يُفتح بعد ' + r.flags + ' أعلام'; return ''; },
+  reqText(r) { if (!r) return ''; if (r.xp != null) return 'يُفتح عند ' + r.xp + ' نقطة ⭐'; if (r.np != null) return 'يُفتح عند ' + r.np + ' نقطة ليلية 🌙'; if (r.medal) return 'يُفتح بميدالية «' + MEDALS[r.medal].n + '»'; if (r.rank != null) return 'يُفتح عند رتبة «' + RANKS[r.rank].n + '»'; if (r.flags) return 'يُفتح بعد ' + r.flags + ' أعلام'; return ''; },
   mountPickers() {
     $$('.pick[data-lk]').forEach(b => b.onclick = () => {
       if (b.dataset.open !== '1') { Snd.bad(); toast('🔒 ' + b.dataset.req); return; }
@@ -585,22 +602,12 @@ const Views = {
       Kid.setLook({ [s]: cur }); Snd.ok(); App.render();
     });
   },
-  look(r, D) {
-    let h = '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/me">' + ic('back', 18) + 'ملفي</a></div><h1>👕 خزانتي</h1><p class="muted">اختر شكل عُقاب وألوانه، وألوان صفحتك. أزياء جديدة تُفتح كلما تقدّمت.</p>';
-    h += '<div class="stagebox">' + Art.scene({ h: 220 }) + '<div class="two">' + Art.eagle('happy', D.rank, false) + (D.stage2 ? Art.eagle('happy', D.rank, true) : '') + '</div></div>' + Fly.shop();
-    const curT = (Kid.get().look && Kid.get().look.title) || 't0';
-    h += '<div class="card"><h3 style="margin-top:0">🏷️ لقبي <small class="muted">(يظهر تحت اسمك)</small></h3><div class="tagbox">' + TITLES.map(t => { const open = !t[2] || !!Kid.get().M[t[2].medal] || App.tester(); return '<button class="tag' + (curT === t[0] ? ' sel' : '') + '" data-title="' + t[0] + '" data-open="' + (open ? 1 : 0) + '" data-req="' + esc(t[2] ? 'يُفتح بميدالية «' + MEDALS[t[2].medal].n + '»' : '') + '">' + (open ? '' : '🔒 ') + esc(t[1]) + '</button>'; }).join('') + '</div></div>';
-    if (D.stage2) h += Views.lookPickers(true, D) + '<details class="card" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:800">🌞 زيّ المرحلة الأولى <small class="muted">(يظهر في لوحة الأبطال)</small></summary>' + Views.lookPickers(false, D, true) + '</details>';
-    else h += Views.lookPickers(false, D);
-    h += D.stage2 ? '' : '<div class="card"><h3 style="margin-top:0">🌙 الخزانة الليلية</h3><p class="muted" style="margin:0">أزياء وألوان خاصة بالمرحلة الثانية (النينجا، صاحب القلنسوة، السايبورغ، الظل...). تُفتح مع صيد الأعلام.</p></div>';
-    return { html: h, mount() { Views.mountPickers(); Fly.mountShop(); $$('[data-title]').forEach(b => b.onclick = () => { if (b.dataset.open !== '1') { Snd.bad(); toast('🔒 ' + b.dataset.req); return; } Kid.setLook({ title: b.dataset.title }); Snd.ok(); App.render(); }); } };
-  },
   /* ---------- stage 2 welcome: pick the night look ---------- */
   night(r, D) {
     if (!D.stage2) { setTimeout(() => App.go('map')); return {}; }
     let h = '<div class="hero" style="text-align:center;display:block"><div style="width:150px;margin:0 auto">' + Art.eagle('wow', D.rank, true) + '</div><h1 style="margin:6px 0">🌙 مرحباً بك في المرحلة الثانية!</h1><p class="muted" style="margin:0">قبل أن تبدأ صيد الأعلام، اختر مظهرك الليلي: زيّ عُقاب، ولون ريشه، وألوان الصفحة. كلها مصمّمة لتكون واضحة في الوضع الليلي.</p></div>';
     h += Views.lookPickers(true, D);
-    h += '<button class="btn wide" id="go2" style="margin-top:10px">🚩 ابدأ صيد الأعلام</button><p class="muted" style="text-align:center">تستطيع تغيير مظهرك في أي وقت من «ملفي ← خزانتي».</p>';
+    h += '<button class="btn wide" id="go2" style="margin-top:10px">🚩 ابدأ صيد الأعلام</button><p class="muted" style="text-align:center">تستطيع تغيير مظهرك في أي وقت من «خزانتي»، وفي «المتجر» أزياء ليلية كثيرة.</p>';
     return { html: h, mount() { Views.mountPickers(); $('#go2').onclick = () => { Snd.ok(); App.go('ctf'); }; } };
   },
   /* ---------- family league ---------- */
@@ -610,10 +617,10 @@ const Views = {
     const rows = lg.ps.map(p => { const d = App.derive(p.id); return { p, d, w: lg.thisWeek[p.id] || 0, k: Kid.of(p.id) }; }).sort((a, b) => b.w - a.w);
     const max = Math.max(50, ...rows.map(x => x.w));
     const ws = new Date(lg.cur), we = new Date(lg.cur + 6 * 864e5);
-    let h = (Prof.one(Kid.pid()) && Prof.one(Kid.pid()).nc ? '<div class="card" style="background:var(--warn-bg)">📚 أنت تتعلّم <b>خارج المنافسة</b>: نقاطك لا تدخل هنا. يمكنك متابعة سباق الإخوة وتشجيعهم!</div>' : '') + '<h1>🏆 لوحة الأبطال</h1><p class="muted">سباق هذا الأسبوع (' + ws.getDate() + ' ' + MONTHS[ws.getMonth()] + ' ← ' + we.getDate() + ' ' + MONTHS[we.getMonth()] + '). من يجمع أكثر نقاط حتى نهاية الجمعة يلبس <b>التاج 👑</b> طوال الأسبوع القادم!</p>';
+    let h = (Prof.one(Kid.pid()) && Prof.one(Kid.pid()).nc ? '<div class="card" style="background:var(--warn-bg)">📚 أنت تتعلّم <b>خارج المنافسة</b>: نقاطك لا تدخل هنا. يمكنك متابعة سباق الإخوة وتشجيعهم!</div>' : '') + '<h1>🏆 لوحة الأبطال</h1><p class="muted">سباق هذا الأسبوع (' + ws.getDate() + ' ' + MONTHS[ws.getMonth()] + ' ← ' + we.getDate() + ' ' + MONTHS[we.getMonth()] + '). من يجمع أكثر نقاط حتى نهاية الجمعة يأخذ <b>زي الملك وتاجه 👑</b> طوال الأسبوع القادم، ثم ينتقلان إلى الفائز الجديد. وعند التعادل يلبسانه معاً.</p>' + (lg.kings.length ? '<div class="card kingrow">' + Art.eagle('happy', 6, false, Object.assign({}, App.lookOf(Kid.of(lg.kings[0]), false), { cos: 'king' })) + '<div><small class="muted">زي الملك هذا الأسبوع عند</small><h3 style="margin:0">👑 ' + lg.kings.map(id => esc(App.pname(id))).join(' و') + '</h3><small>حتى نهاية ' + fmtDay(dayKey(lg.cur + 6 * 864e5 + 6 * 36e5)) + '</small></div></div>' : '');
     rows.forEach((x, i) => { x.pos = !i ? 1 : rows[i - 1].w === x.w ? rows[i - 1].pos : rows[i - 1].pos + 1; }); /* equal points = same place (1, 1, 2) */
     const tie = x => rows.filter(y => y.pos === x.pos).length > 1;
-    h += '<div class="card">' + rows.map(x => '<div class="league-row">' + '<b style="font-size:1.4em;width:28px;text-align:center">' + (x.w && x.pos <= 3 ? ['🥇', '🥈', '🥉'][x.pos - 1] : x.pos) + '</b>' + Art.eagle('happy', x.d.rank, false, App.lookOf(x.k, false)) + '<div style="flex:1"><b>' + esc(x.p.name) + (lg.king === x.p.id ? ' <span class="crown">👑</span>' : '') + (x.p.id === Kid.pid() ? ' <small class="muted">(أنت)</small>' : '') + ' <small class="muted">· ' + esc(App.titleOf(x.k)) + '</small></b><div class="bar"><i style="width:' + Math.round(x.w / max * 100) + '%"></i></div><small class="muted"><bdi>' + x.w + ' XP</bdi> هذا الأسبوع · ' + (x.d.fly ? '<span style="white-space:nowrap">' + Fly.LAYERS[x.d.fly.layer].ic + ' المستوى ' + x.d.fly.lvl + '</span>' : '') + (tie(x) ? ' · <b>🤝 متعادل</b>' : '') + '</small></div></div>').join('') + '</div>';
+    h += '<div class="card">' + rows.map(x => { const lk = App.lookOf(x.k, false); return '<div class="league-row' + (lk.fr ? ' fr fr-' + lk.fr : '') + '">' + '<b style="font-size:1.4em;width:28px;text-align:center">' + (x.w && x.pos <= 3 ? ['🥇', '🥈', '🥉'][x.pos - 1] : x.pos) + '</b>' + Art.eagle('happy', x.d.rank, false, lk) + '<div style="flex:1;min-width:0"><b>' + esc(x.p.name) + (lg.kings.includes(x.p.id) ? ' <span class="crown">👑</span>' : '') + (x.p.id === Kid.pid() ? ' <small class="muted">(أنت)</small>' : '') + ' <small class="muted">· ' + esc(App.titleOf(x.k)) + '</small></b><div class="bar"><i style="width:' + Math.round(x.w / max * 100) + '%"></i></div><small class="muted"><bdi>' + x.w + ' XP</bdi> هذا الأسبوع · ' + (x.d.fly ? '<span style="white-space:nowrap">' + Fly.LAYERS[x.d.fly.layer].ic + ' المستوى ' + x.d.fly.lvl + '</span>' : '') + (tie(x) ? ' · <b>🤝 متعادل</b>' : '') + '</small></div></div>'; }).join('') + '</div>';
     h += Fly.bossCard(lg.ps.some(p => p.id === Kid.pid()) ? Kid.pid() : lg.ps[0].id);
     h += '<div class="sec-h"><h2>المقارنة الكاملة</h2></div><table class="t"><thead><tr><th></th>' + rows.map(x => '<th>' + esc(x.p.name) + '</th>').join('') + '</tr></thead><tbody>' +
       [['⭐ مجموع النقاط', x => x.d.xp], ['🎩 الرتبة', x => RANKS[x.d.rank].n], ['🔥 السلسلة', x => x.d.streak], ['🕊️ الطيران', x => x.d.fly ? 'المستوى ' + x.d.fly.lvl : '-'], ['📘 الدروس', x => Object.keys(x.d.lessonsDone).length], ['🎖️ الميداليات', x => Object.keys(x.k.M).filter(m => MEDALS[m]).length], ['🚩 الأعلام', x => x.d.solved.length], ['👑 التيجان', x => lg.crowns[x.p.id] || 0]].map(rw => '<tr><td>' + rw[0] + '</td>' + rows.map(x => '<td><b>' + rw[1](x) + '</b></td>').join('') + '</tr>').join('') + '</tbody></table>';
@@ -735,18 +742,18 @@ const Views = {
     ];
     tasks.forEach(t => { h += '<a class="task ' + (tk[t[0]] ? 'done' : '') + '" href="' + t[4] + '"><div class="ck">' + (tk[t[0]] ? '✓' : t[1]) + '</div><div style="flex:1"><b>' + t[2] + '</b><br><small class="muted">' + esc(t[3]) + '</small></div>' + ic('back', 20) + '</a>'; });
     { const dn = S.today.tasks, got = (k.F || {})['d.' + dayKey()]; h += '<div class="chest' + (dn === 3 ? ' open' : '') + '"><div class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < dn ? 'on' : '') + '"></i>').join('') + '</div><span>' + (dn === 3 ? 'صندوق اليوم مفتوح: +' + (got ? got.n : 5 + S.layer) + ' ريشات' : 'صندوق اليوم: ' + (5 + S.layer) + ' ريشات بعد ' + cnt(3 - dn, ['مهمة واحدة', 'مهمتين', 'مهام', 'مهمة'])) + '</span>' + Art.plumeIcon(26) + '</div>'; }
-    h += '</div><div>' + Duo.card(pid) + Fly.questsHtml(pid) + Fly.bossCard(pid);
+    h += '</div><div>' + Shop.goal(pid) + Duo.card(pid) + Fly.questsHtml(pid) + Fly.bossCard(pid);
     h += '<div class="grid2"><a class="btn sec" href="#/mistakes">📓 دفتر الأخطاء</a>' + (Prof.comp().length > 1 && Prof.comp().some(p => p.id === pid) ? '<a class="btn sec" href="#/duel">⚔️ مبارزة مع أخي</a>' : '') + '</div>';
     // streak days
     h += '<div class="card"><h3 style="text-align:center;margin-top:0">🔥 سلسلتك: ' + (D.streak ? cnt(D.streak, F_DAY) : 'تبدأ اليوم!') + '</h3><div class="streak">';
     for (let i = 13; i >= 0; i--) { const dk = addDays(dayKey(), -i); h += '<span class="' + (D.active[dk] ? 'on' : '') + '" title="' + fmtDay(dk) + '">' + dk.slice(8) + '</span>'; }
     h += '</div></div>';
     const c = Coach.get();
-    if (c.wk && c.wk.title && (!c.wk.to || c.wk.to === '*' || c.wk.to === Kid.pid())) {
+    if (c.wk && c.wk.title && Coach.fresh(c.wk) && (!c.wk.to || c.wk.to === '*' || c.wk.to === Kid.pid())) {
       const w = k.W[c.wk.id];
       h += '<div class="card" style="border-color:var(--gold)"><h3 style="margin-top:0">🏆 تحدّي الأسبوع من أخيك</h3><b>' + esc(c.wk.title) + '</b><p style="white-space:pre-wrap">' + esc(c.wk.body || '') + '</p>' + (w ? '<p class="pill ok">✅ أرسلت إجابتك</p>' : '<a class="btn gold" href="#/weekly">حلّ التحدي</a>') + '</div>';
     }
-    const msgs = Object.entries(c.msgs || {}).filter(([id, m]) => !m.to || m.to === '*' || m.to === Kid.pid()).sort((a, b) => b[1].t - a[1].t).slice(0, 5);
+    const msgs = Object.entries(c.msgs || {}).filter(([id, m]) => m.t >= (k.z || 0) && (!m.to || m.to === '*' || m.to === Kid.pid())).sort((a, b) => b[1].t - a[1].t).slice(0, 5);
     if (msgs.length) h += '<div class="sec-h"><h2>رسائل أخيك الكبير</h2></div>' + msgs.map(([id, m]) => '<div class="card" style="padding:10px 14px"><small class="muted">' + fmtDay(dayKey(m.t)) + '</small><p style="margin:0;white-space:pre-wrap">' + esc(m.x) + '</p></div>').join('');
     h += '</div></div>';
     return { html: h };
@@ -781,9 +788,9 @@ const Views = {
 
   me(r, D) {
     const k = Kid.get(); const ri = App.rankInfo(D.xp); const d = Dev.get();
-    let h = '<div class="card hatbox"><div class="mehero">' + Art.scene({ h: 190 }) + Art.eagle('happy', ri.i, document.documentElement.dataset.stage === '2') + '</div><div class="rankb">' + Art.hat(ri.i) + '</div><h1 style="margin:0">' + esc(k.name || 'البطل') + (D.king ? ' 👑' : '') + '</h1><p style="margin:0;color:var(--primary);font-weight:800">🏷️ ' + esc(App.titleOf(k)) + '</p><p style="margin:0"><b>' + esc(ri.cur.n) + '</b> · <bdi>' + D.xp + ' XP</bdi></p><div class="bar" style="width:100%;max-width:340px"><i style="width:' + ri.pct + '%"></i></div><small class="muted">' + (ri.next ? 'باقي <bdi>' + (ri.next.x - D.xp) + ' XP</bdi> على «' + esc(ri.next.n) + '»' : 'وصلت لأعلى رتبة!') + '</small></div>';
+    const nt = document.documentElement.dataset.stage === '2', lk = App.look(nt); let h = '<div class="card hatbox' + (lk.fr ? ' fr fr-' + lk.fr : '') + '"><div class="mehero">' + Art.scene({ h: 190, bg: lk.bg }) + Art.eagle('happy', ri.i, document.documentElement.dataset.stage === '2') + '</div><div class="rankb">' + Art.hat(ri.i) + '</div><h1 style="margin:0">' + esc(k.name || 'البطل') + (D.king ? ' 👑' : '') + '</h1><p style="margin:0;color:var(--primary);font-weight:800">🏷️ ' + esc(App.titleOf(k)) + '</p><p style="margin:0"><b>' + esc(ri.cur.n) + '</b> · <bdi>' + D.xp + ' XP</bdi></p><div class="bar" style="width:100%;max-width:340px"><i style="width:' + ri.pct + '%"></i></div><small class="muted">' + (ri.next ? 'باقي <bdi>' + (ri.next.x - D.xp) + ' XP</bdi> على «' + esc(ri.next.n) + '»' : 'وصلت لأعلى رتبة!') + '</small></div>';
     { const nx = App.nextLook(D.stage2, D); if (nx) h += '<p class="muted" style="margin:10px 0 4px;text-align:center">🎁 الزي التالي في خزانتك: <b>«' + esc(nx.name) + '»</b> بعد ' + nx.need + ' نقطة' + (D.stage2 ? ' ليلية 🌙' : ' ⭐') + '</p>'; }
-    h += '<div class="grid2"><a class="btn gold" href="#/look">👕 خزانتي (الأشكال والألوان)</a><a class="btn sec" href="#/glossary">' + ic('book', 20) + 'قاموسي</a><a class="btn sec" href="#/cards">🃏 بطاقات المعرفة</a><a class="btn sec" href="#/fly">🕊️ مستوى الطيران</a></div>';
+    h += '<div class="grid2"><a class="btn gold" href="#/look">👕 خزانتي</a><a class="btn gold" href="#/shop">🛍️ متجر الريش</a><a class="btn sec" href="#/glossary">' + ic('book', 20) + 'قاموسي</a><a class="btn sec" href="#/cards">🃏 بطاقات المعرفة</a><a class="btn sec" href="#/fly">🕊️ مستوى الطيران</a></div>';
     h += '<div class="sec-h"><h2>الرتب</h2></div><div class="ranks">' + RANKS.map((x, i) => '<div class="rk ' + (i === ri.i ? 'cur' : i > ri.i ? 'no' : '') + '">' + (i <= ri.i ? '🎩' : '🔒') + ' ' + esc(x.n) + '<span class="sp" style="flex:1"></span><small>' + x.x + ' XP</small></div>').join('') + '</div>';
     h += '<div class="sec-h"><h2>الميداليات</h2><small class="muted">' + Object.keys(k.M).filter(m => MEDALS[m]).length + ' من ' + Object.keys(MEDALS).length + '</small></div>';
     for (const dm in DOMAINS) {
@@ -809,7 +816,7 @@ const Lesson = {
     Kid.lessonStart(key);
     App.lessonKey = key; App.celeOK = false;
     const L = { u, l, key, i: App.preview && App.helpJump != null ? Math.min(App.helpJump, l.steps.length - 1) : 0, max: 0, solved: {}, ok: false, steps: l.steps, xpBefore: D.xp, rank: D.rank };
-    L.errs = 0; L.combo = 0; const ps = App.preview ? null : Lesson.pos(key, l);
+    L.errs = 0; L.combo = 0; L.t0 = performance.now(); const ps = App.preview ? null : Lesson.pos(key, l);
     if (ps) { L.i = ps.i; L.errs = ps.e || 0; L.resumed = 1; }
     L.max = L.i; Lesson.cur = L;
     return { html: '<div id="lesson"></div>', mount() { Lesson.paint(); } };
@@ -865,7 +872,7 @@ const Lesson = {
     const qid = L.key + '.' + (s.qi != null ? s.qi : L.i), at = L.i;
     return {
       done(msg) { L.ok = true; L.solved[at] = 1; const b = $('#nextBtn'); if (b) { b.disabled = false; b.classList.remove('wait'); b.setAttribute('aria-disabled', 'false'); b.focus({ preventScroll: true }); } if (msg) Lesson.fb(true, msg); },
-      wrong(tag) { L.errs++; L.combo = 0; Kid.lessonWrong(L.key, tag || s.tag); Lesson.react('think'); },
+      wrong(tag) { L.errs++; L.combo = 0; Kid.lessonWrong(L.key, tag || s.tag); Lesson.savePos(L); Lesson.react('think'); },
       fb: Lesson.fb, qid,
       card(ok) {
         Kid.addCard(qid, ok); Lesson.react('happy'); if (!ok) return;
@@ -893,20 +900,23 @@ const Lesson = {
       if (el) el.innerHTML = '<div style="text-align:center;padding-top:30px"><h1>أحسنت!</h1><p>أنهيت الدرس.</p><div class="row" style="justify-content:center"><a class="btn" href="#/unit/' + L.u.id + '">قائمة الدروس</a><a class="btn sec" href="#/map">الرحلة</a></div></div>';
     }
   },
+  /* a finished screen gets its own address: reloading or going back opens the list, not the same lesson again */
+  leave(to) { if (App.preview) return; try { history.replaceState(null, '', '#/' + to + '/end'); } catch (e) { } },
   finishIn() {
-    const L = Lesson.cur; const first = Kid.lessonDone(L.key, L.l.title);
+    const L = Lesson.cur, rec = Kid.get().L[L.key] || {}, clean = !rec.t; const sec = Math.round((performance.now() - L.t0) / 1000), first = Kid.lessonDone(L.key, L.l.title, sec); Lesson.leave('unit/' + L.u.id);
     Lesson.savePos(L, true);
-    const asked = L.steps.some(x => Lesson.blocking(x)); const perf = asked && !L.errs && !App.preview && Kid.give('pf.' + L.key, 3);
+    const asked = L.steps.some(x => Lesson.blocking(x)); const flawless = asked && !L.errs && !App.preview && !(Kid.get().F || {})['pf.' + L.key] && (first ? clean : true); /* a first clean run always pays; repeats pay for two lessons a day */
+    const perf = flawless && (first || (Fly.redoLeft() > 0 && sec >= 45)) && Kid.give('pf.' + L.key, 3);
     if (L.l.medal) Kid.medal(L.l.medal);
     if (L.u.project && L.u.lessons.every(x => Kid.get().L[L.u.id + '.' + x.id] && Kid.get().L[L.u.id + '.' + x.id].d)) { if (Kid.flag(L.u.id === 'final' ? 'final' : 'p_' + L.u.id) && L.u.doneMedal) Kid.medal(L.u.doneMedal); }
     const D = App.derive(); const gain = D.xp - L.xpBefore;
     const idx = L.u.lessons.indexOf(L.l); const nx = L.u.lessons[idx + 1];
     const night = document.documentElement.dataset.stage === '2';
     App.lessonKey = null; App.celeOK = true;
-    $('#lesson').innerHTML = '<div style="text-align:center;padding-top:30px">' + Art.eagle('happy', D.rank, night).replace('class="eagle"', 'class="eagle" style="width:210px"') + '<h1>أحسنت!</h1><p>أنهيت درس «' + esc(L.l.title) + '»</p>' + (gain > 0 ? '<p class="big-num"><bdi>+' + gain + ' XP</bdi></p>' : '<p class="muted">راجعت الدرس مرة أخرى. ممتاز!</p>') + (perf ? '<p class="perf">🎯 بلا أي خطأ! ' + Art.plumeIcon(22) + ' +3</p>' : '') +
+    $('#lesson').innerHTML = '<div style="text-align:center;padding-top:30px">' + Art.eagle('happy', D.rank, night).replace('class="eagle"', 'class="eagle" style="width:210px"') + '<h1>أحسنت!</h1><p>أنهيت درس «' + esc(L.l.title) + '»</p>' + (gain > 0 ? '<p class="big-num"><bdi>+' + gain + ' XP</bdi></p>' : '<p class="muted">راجعت الدرس مرة أخرى. ممتاز!</p>') + (perf ? '<p class="perf">🎯 بلا أي خطأ! ' + Art.plumeIcon(22) + ' +3</p>' : flawless ? '<p class="perf">🎯 بلا أي خطأ! ' + (Fly.redoLeft() > 0 ? 'لكنك أنهيته بسرعة كبيرة. اقرأه بهدوء لتربح ريشاته.' : 'أخذت ريش الإعادة لهذا اليوم. أعده غداً لتربح ريشاته.') + '</p>' : '') +
       '<div class="row" style="justify-content:center">' + (nx ? '<a class="btn" href="#/lesson/' + L.u.id + '/' + nx.id + '">الدرس التالي</a>' : (!L.u.project ? '<a class="btn gold" href="#/test/' + L.u.id + '">اختبار الإتقان</a>' : '<a class="btn gold" href="#/map">الرحلة</a>')) + '<a class="btn sec" href="#/unit/' + L.u.id + '">قائمة الدروس</a></div></div>';
     if (first) { Snd.win(); confetti(70); }
-    setTimeout(App.checkCele, 900);
+    setTimeout(App.checkCele, 900); setTimeout(Fly.settle, 700);
   }
 };
 
@@ -1022,7 +1032,7 @@ const Test = {
   finish() {
     const T = Test.cur; const sc = Math.round(T.right / T.qs.length * 100); const pass = sc >= 80;
     const wasPassed = !!(Kid.get().T[T.u.id] && Kid.get().T[T.u.id].p); const firstTry = !Kid.get().T[T.u.id];
-    Kid.testDone(T.u.id, sc, T.qs.length, T.wrong.filter(Boolean));
+    Kid.testDone(T.u.id, sc, T.qs.length, T.wrong.filter(Boolean)); Lesson.leave('unit/' + T.u.id);
     if (sc === 100 && firstTry) Kid.medal('perfect');
     const D = App.derive(); const gain = D.xp - T.xpBefore;
     App.celeOK = true;
@@ -1067,9 +1077,9 @@ const Review = {
     const f = $('#rf'); if (f) { const inp = $('input', f); inp.focus({ preventScroll: true }); f.onsubmit = e => { e.preventDefault(); if (!inp.value.trim()) return; inp.disabled = true; const v = norm(inp.value); answer([].concat(s.a).some(a => norm(a) === v)); }; }
   },
   finish() {
-    const R = Review.cur; const first = Kid.task('review'); Kid.save();
+    const R = Review.cur, enough = R.right * 2 >= R.qs.length; const first = enough && Kid.task('review'); Kid.save(); Lesson.leave('today');
     App.celeOK = true;
-    $('#rev').innerHTML = '<div style="text-align:center;padding-top:30px">' + Art.eagle('happy', App.derive().rank).replace('class="eagle"', 'class="eagle" style="width:130px"') + '<h1>انتهت المراجعة!</h1><p class="big-num">' + R.right + ' / ' + R.qs.length + '</p><p>كل سؤال تتذكّره يبتعد موعده أكثر، وكل سؤال تنساه يعود غداً.</p><a class="btn" href="#/today">مهام اليوم</a></div>';
+    $('#rev').innerHTML = '<div style="text-align:center;padding-top:30px">' + Art.eagle('happy', App.derive().rank).replace('class="eagle"', 'class="eagle" style="width:130px"') + '<h1>انتهت المراجعة!</h1><p class="big-num">' + R.right + ' / ' + R.qs.length + '</p><p>كل سؤال تتذكّره يبتعد موعده أكثر، وكل سؤال تنساه يعود غداً.</p>' + (enough ? '' : '<p><b>أجب عن نصف الأسئلة صحيحاً لتُحسب المراجعة اليوم.</b></p>') + '<div class="row" style="justify-content:center">' + (enough ? '' : '<a class="btn gold" href="#/review">حاول مرة أخرى</a>') + '<a class="btn' + (enough ? '' : ' sec') + '" href="#/today">مهام اليوم</a></div></div>';
     if (first) { Snd.win(); confetti(50); }
     setTimeout(App.checkCele, 900);
   }
@@ -1083,7 +1093,7 @@ const Typing = {
     let words = Typing.WORDS.slice(0, lvl < 10 ? 20 : lvl < 25 ? 34 : Typing.WORDS.length);
     if (lvl >= 20) words = words.concat(['ls -a', 'cd ..', 'print(x)', 'x = 5', 'cat log.txt']);
     const T = { words: shuffle(words), i: 0, typed: 0, start: 0, left: 60, timer: 0, ok: 0, errs: 0 };
-    Typing.cur = T;
+    if (Typing.cur) clearInterval(Typing.cur.timer); Typing.cur = T;
     return {
       html: '<div class="lhead"><button class="x" data-y="exit" aria-label="خروج">' + ic('x', 22) + '</button><div class="bar"><i id="tyb" style="width:100%"></i></div><small class="muted" id="tyt">60</small></div><div class="mentor">' + Art.eagle('idle', 0) + '<div class="bubble">إحماء الأصابع! اكتب الكلمة الظاهرة ثم اضغط مسافة أو Enter. لديك <b>دقيقة واحدة</b>. هذه الكلمات ستحتاجها في الطرفية والبرمجة.</div></div>' +
         '<div class="wbox typing"><div class="target" id="tw"></div><input class="inp mono" id="ti" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ابدأ الكتابة هنا" style="margin-top:10px;text-align:center"><div class="row" style="justify-content:space-around;margin-top:10px"><div><b id="tok">0</b> كلمة صحيحة</div><div><b id="terr">0</b> خطأ</div></div></div><div id="tyres"></div>',
@@ -1107,11 +1117,11 @@ const Typing = {
   },
   submit(v) { const T = Typing.cur; const w = T.words[T.i % T.words.length]; if (v === w) { T.ok++; T.typed += w.length + 1; Snd.click(); } else { T.errs++; Snd.bad(); } T.i++; $('#tok').textContent = T.ok; $('#terr').textContent = T.errs; },
   end() {
-    const T = Typing.cur; clearInterval(T.timer); const wpm = Math.round(T.typed / 5);
+    const T = Typing.cur; clearInterval(T.timer); if (!$('#ti')) return; const wpm = Math.round(T.typed / 5);
     $('#ti').disabled = true;
-    Kid.typing(wpm); const first = Kid.task('typing');
+    const real = T.ok >= 5; if (real) Kid.typing(wpm); const first = real && Kid.task('typing'); Lesson.leave('today');
     if (wpm >= 25) Kid.medal('typer'); if (wpm >= 40) Kid.medal('typer40');
-    $('#tyres').innerHTML = '<div class="card" style="text-align:center"><h2>انتهى الوقت!</h2><p class="big-num">' + wpm + ' كلمة/دقيقة</p><p>' + T.ok + ' كلمة صحيحة · ' + T.errs + ' خطأ</p><p class="muted">الهدف: 25 كلمة في الدقيقة لميدالية «أصابع البرق» ⚡</p><div class="row" style="justify-content:center"><a class="btn" href="#/today">مهام اليوم</a><a class="btn sec" href="#/typing" onclick="setTimeout(()=>App.render(),0)">مرة أخرى</a></div></div>';
+    $('#tyres').innerHTML = '<div class="card" style="text-align:center"><h2>انتهى الوقت!</h2><p class="big-num">' + wpm + ' كلمة/دقيقة</p><p>' + T.ok + ' كلمة صحيحة · ' + T.errs + ' خطأ</p>' + (real ? '' : '<p><b>اكتب 5 كلمات صحيحة على الأقل ليُحسب الإحماء.</b></p>') + '<p class="muted">الهدف: 25 كلمة في الدقيقة لميدالية «أصابع البرق» ⚡</p><div class="row" style="justify-content:center"><a class="btn" href="#/today">مهام اليوم</a><a class="btn sec" href="#/typing">مرة أخرى</a></div></div>';
     if (first) { Snd.win(); confetti(50); }
     setTimeout(App.checkCele, 900);
   }

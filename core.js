@@ -4,9 +4,24 @@ const C = { units: [], terms: {}, ctf: [], final: null };
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const now = () => Date.now();
+/* trusted time: a device clock that was moved (to collect tomorrow's rewards today, or by accident) is corrected from the site's own clock */
+const Clock = {
+  skew: 0, ok: false, at: 0,
+  apply(real) { const d = real - Date.now(); Clock.skew = Math.abs(d) > 15 * 60000 ? d : 0; Clock.ok = true; Clock.at = performance.now(); try { localStorage.setItem('oqab_t', String(Math.round(Date.now() + Clock.skew))); } catch (e) { } },
+  /* offline start: time never runs backwards past the last trusted moment */
+  boot() { let t = 0; try { t = +localStorage.getItem('oqab_t') || 0; } catch (e) { } if (t && Date.now() < t - 15 * 60000) Clock.skew = t - Date.now(); },
+  async check() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    try {
+      const a = performance.now(), r = await fetch('manifest.webmanifest?clock=' + Math.random().toString(36).slice(2), { method: 'HEAD', cache: 'no-store' }); const h = r.headers.get('date'), t = h && Date.parse(h); if (!t) return;
+      const was = Clock.skew, day = dayKey(); Clock.apply(t + (performance.now() - a) / 2);
+      if (typeof App !== 'undefined' && App.route && (was !== Clock.skew || day !== dayKey())) { App.lgC = null; if (Clock.skew && Math.abs(Clock.skew) > 2 * 36e5 && !Clock.told) { Clock.told = 1; toast('🕰️ ساعة هذا الجهاز غير مضبوطة. سأستخدم الوقت الصحيح', 4000); } App.refresh(); }
+    } catch (e) { }
+  }
+};
+const now = () => Date.now() + Clock.skew;
 const pad2 = n => (n < 10 ? '0' : '') + n;
-const dayKey = (t) => { const d = t ? new Date(t) : new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+const dayKey = (t) => { const d = new Date(t || now()); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
 const addDays = (k, n) => { const [y, m, d] = k.split('-').map(Number); const x = new Date(y, m - 1, d + n); return dayKey(x.getTime()); };
 const daysBetween = (a, b) => { const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number); return Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 864e5); };
 const rid = (n = 8) => { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(n)); for (const x of r) s += a[x % a.length]; return s; };
@@ -62,18 +77,21 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
 const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { } } };
-const K_KID = 'oqab_kid', K_COACH = 'oqab_coach', K_DEV = 'oqab_dev', K_BAK = 'oqab_kid_bak', K_PROF = 'oqab_prof';
+const K_KID = 'oqab_kid', K_COACH = 'oqab_coach', K_DEV = 'oqab_dev', K_BAK = 'oqab_kid_bak', K_PROF = 'oqab_prof', K_ARC = 'oqab_arc';
 const SCHEMA = 2;
 const PIDS = ['k1', 'k2', 'k3', 'k4'];
 
-function emptyKid() { return { v: SCHEMA, g: 0, name: '', nameU: 0, pledge: 0, L: {}, T: {}, C: {}, M: {}, G: {}, R: {}, D: {}, E: {}, W: {}, MR: {}, X: {}, HQ: {}, ER: {}, F: {}, B: {}, DR: {}, DU: {}, look: null }; }
+/* a new season: every account keeps its name and password, and its progress starts from zero.
+   Generations below SEASON.g belong to the season before; the old progress is kept in an archive on each device (coach panel → players). */
+const SEASON = { g: 1000, at: 1798124385000 };
+function emptyKid() { return { v: SCHEMA, g: SEASON.g, z: 0, CS: {}, name: '', nameU: 0, pledge: 0, L: {}, T: {}, C: {}, M: {}, G: {}, R: {}, D: {}, E: {}, W: {}, MR: {}, X: {}, HQ: {}, ER: {}, F: {}, B: {}, DR: {}, DU: {}, look: null }; }
 function emptyCoach() { return { v: SCHEMA, pin: null, U: {}, msgs: {}, wk: null, wkh: {}, ctfU: {}, goal: null, HA: {}, vac: {}, ex: {}, dq: {} }; }
 function emptyProf() { return { v: SCHEMA, list: {} }; }
 
 /* migrations: never drop unknown fields */
 function migrateKid(k) {
   if (!k || typeof k !== 'object') return emptyKid();
-  const e = emptyKid();
+  const e = emptyKid(); if (k.g === undefined) k.g = 0;
   for (const f in e) if (k[f] === undefined) k[f] = e[f];
   if ((k.v || 1) < 2) k.v = 2;
   return k;
@@ -98,12 +116,18 @@ const uniq = arr => Array.from(new Set(arr));
 const canon = x => { if (Array.isArray(x)) return '[' + x.map(canon).join(',') + ']'; if (x && typeof x === 'object') return '{' + Object.keys(x).sort().map(k => JSON.stringify(k) + ':' + canon(x[k])).join(',') + '}'; return JSON.stringify(x === undefined ? null : x); };
 const same = (a, b) => canon(a) === canon(b);
 const lww = (x, y) => (!x ? y : !y ? x : ((y.u || 0) !== (x.u || 0) ? ((y.u || 0) > (x.u || 0) ? y : x) : (canon(y) > canon(x) ? y : x)));
+function seasonKid(id, k) {
+  if (!k || (k.g || 0) >= SEASON.g || !/^k\w$/.test(id)) return k;
+  if (k.pledge) archiveKid(id, k);
+  const e = emptyKid(); e.g = SEASON.g; e.z = SEASON.at; e.name = k.name || ''; e.nameU = k.nameU || 0; return e;
+}
+function archiveKid(id, k) { const done = x => Object.values((x && x.L) || {}).filter(l => l.d).length * 1000 + Object.keys((x && x.E) || {}).length, old = LS.get(K_ARC + '_' + id, null); if (!old || done(k) > done(old.kid)) LS.set(K_ARC + '_' + id, { at: Date.now(), kid: k }); }
 function mergeKid(a, b) {
   a = migrateKid(a || emptyKid()); b = migrateKid(b || emptyKid());
   /* a deleted player bumps the generation: the newer generation replaces the old progress completely */
   if ((a.g || 0) !== (b.g || 0)) return JSON.parse(JSON.stringify((a.g || 0) > (b.g || 0) ? a : b));
   const o = Object.assign({}, b, a);
-  o.v = Math.max(a.v || 1, b.v || 1);
+  o.v = Math.max(a.v || 1, b.v || 1); o.z = maxN(a.z, b.z); o.CS = mergeMap(a.CS, b.CS, minD);
   if ((b.nameU || 0) > (a.nameU || 0) || ((b.nameU || 0) === (a.nameU || 0) && (b.name || '') > (a.name || ''))) { o.name = b.name; o.nameU = b.nameU; } else { o.name = a.name; o.nameU = a.nameU; }
   o.pledge = minD(a.pledge, b.pledge);
   o.L = mergeMap(a.L, b.L, (x, y) => ({ d: minD(x.d, y.d), s: maxN(x.s, y.s), t: maxN(x.t, y.t), h: maxN(x.h, y.h), w: uniq([].concat(x.w || [], y.w || [])).sort() }));
@@ -185,7 +209,7 @@ const Prof = (() => {
 const Kid = (() => {
   const cache = {}; const ls = [];
   const key = id => K_KID + '_' + id;
-  function of(id) { if (!id) return emptyKid(); if (id === 'demo' || /^x\d$/.test(id)) return tmp[id] || (tmp[id] = emptyKid()); if (!cache[id]) cache[id] = migrateKid(LS.get(key(id), null)); return cache[id]; }
+  function of(id) { if (!id) return emptyKid(); if (id === 'demo' || /^x\d$/.test(id)) return tmp[id] || (tmp[id] = emptyKid()); if (!cache[id]) { const raw = migrateKid(LS.get(key(id), null)); cache[id] = seasonKid(id, raw); if (cache[id] !== raw && raw.pledge) persist(id); } return cache[id]; }
   let pid = SS.get('oqab_pid'); if (pid && !Prof.one(pid)) pid = null;
   const tmp = {};
   let s = of(pid);
@@ -198,9 +222,15 @@ const Kid = (() => {
   return {
     get: () => s, of, pid: () => pid,
     use(id, remember = true) { pid = id || null; s = of(pid); if (remember) SS.set('oqab_pid', pid); if (pid && pid !== 'demo') { const bak = LS.get(K_BAK + '_' + pid, null); if (!bak || bak.day !== dayKey()) LS.set(K_BAK + '_' + pid, { day: dayKey(), kid: s }); } ls.forEach(f => f()); },
-    mergeInto(id, x) { const cur = of(id); const m = mergeKid(cur, x); const ch = !same(m, cur); cache[id] = m; if (id === pid) s = m; persist(id); if (ch) ls.forEach(f => f()); return ch; },
+    mergeInto(id, x) { const cur = of(id); const m = mergeKid(cur, seasonKid(id, migrateKid(x))); const ch = !same(m, cur); cache[id] = m; if (id === pid) s = m; persist(id); if (ch) ls.forEach(f => f()); return ch; },
     mergeIn(x) { return pid ? Kid.mergeInto(pid, x) : false; },
-    reset(id) { const old = of(id); const e = emptyKid(); e.g = (old.g || 0) + 1; cache[id] = e; if (id === pid) { s = e; } persist(id); ls.forEach(f => f()); Sync.schedule(); },
+    reset(id) { const old = of(id); const e = emptyKid(); e.g = (old.g || 0) + 1; e.z = now(); cache[id] = e; if (id === pid) { s = e; } persist(id); ls.forEach(f => f()); Sync.schedule(); },
+    /* the season before: bring one player's archived progress back (replaces what he has now, on every device) */
+    archive: id => LS.get(K_ARC + '_' + id, null),
+    keep(id, k) { if (k && k.pledge) archiveKid(id, k); },
+    restore(id) { const a = Kid.archive(id); if (!a) return false; const k = migrateKid(JSON.parse(JSON.stringify(a.kid))), cur = of(id); k.g = Math.max(SEASON.g, cur.g || 0) + 1; k.z = 0; k.name = cur.name || k.name; k.nameU = cur.nameU || k.nameU; cache[id] = k; if (id === pid) s = k; persist(id); ls.forEach(f => f()); Sync.schedule(); return true; },
+    idOf: k => PIDS.concat('kt').find(id => cache[id] === k) || null,
+    celebrated(id) { if (!live()) return; s.CS = s.CS || {}; if (!s.CS[id]) { s.CS[id] = now(); save(); } },
     on(f) { ls.push(f); },
     save, ev, today, live,
     seeTerm(id) { if (!live()) return; if (!s.G[id]) { s.G[id] = now(); clearTimeout(pushT); pushT = setTimeout(save, 400); } },
@@ -215,9 +245,10 @@ const Kid = (() => {
     tick(sec, lessonKey) { if (!live()) return; today().s += sec; if (lessonKey && s.L[lessonKey]) s.L[lessonKey].s = (s.L[lessonKey].s || 0) + sec; persist(pid); },
     task(name) { if (!live()) return false; const t = today(); if (t.k[name]) return false; t.k[name] = now(); save(); return true; },
     lessonStart(key) { if (!live()) return; s.L[key] = s.L[key] || { d: 0, s: 0, t: 0, h: 0, w: [] }; },
-    lessonWrong(key, tag) { if (!live()) return; const l = s.L[key]; if (!l) return; l.t = (l.t || 0) + 1; if (tag && !(l.w || []).includes(tag)) (l.w = l.w || []).push(tag); },
+    lessonWrong(key, tag) { if (!live()) return; const l = s.L[key]; if (!l) return; l.t = (l.t || 0) + 1; if (tag && !(l.w || []).includes(tag)) (l.w = l.w || []).push(tag); persist(pid); },
     lessonHint(key) { if (!live()) return; const l = s.L[key]; if (l) l.h = (l.h || 0) + 1; },
-    lessonDone(key, title) { if (!live()) return false; const l = s.L[key]; const first = !l.d; if (first) l.d = now(); ev('lesson', { id: key, n: title, s: l.s, tr: l.t, h: l.h }); today().k.lesson = today().k.lesson || now(); save(); return first; },
+    /* returns whether this is the first time; a repeat that took only a few seconds is not counted for the daily tasks */
+    lessonDone(key, title, sec) { if (!live()) return false; const l = s.L[key] = s.L[key] || { d: 0, s: 0, t: 0, h: 0, w: [] }; const first = !l.d, real = first || sec == null || sec >= 45; if (first) l.d = now(); if (real) { ev('lesson', { id: key, n: title, s: l.s, tr: l.t, h: l.h }); today().k.lesson = today().k.lesson || now(); } save(); return first; },
     testDone(uid, sc, n, wrongTags) {
       if (!live()) return; const T = s.T[uid] = s.T[uid] || { b: 0, p: 0, a: {} };
       const id = Dev.get().id + '_' + rid(5); T.a[id] = { t: now(), sc, n, w: wrongTags };
@@ -225,7 +256,7 @@ const Kid = (() => {
       T.b = Math.max(T.b || 0, sc); if (sc >= 80 && !T.p) T.p = now();
       ev('test', { id: uid, sc, ok: sc >= 80 }); save();
     },
-    ctfDone(id, info) { if (!live()) return; const c = s.C[id] = s.C[id] || { d: 0, h: 0, t: 0, s: 0 }; if (!c.d) c.d = now(); Object.assign(c, { h: maxN(c.h, info.h), t: maxN(c.t, info.t), s: maxN(c.s, info.s) }); ev('ctf', { id, h: info.h, tr: info.t }); today().k.lesson = today().k.lesson || now(); save(); },
+    ctfDone(id, info) { if (!live()) return; const c = s.C[id] = s.C[id] || { d: 0, h: 0, t: 0, s: 0 }; const first = !c.d; if (first) c.d = now(); Object.assign(c, { h: maxN(c.h, info.h), t: maxN(c.t, info.t), s: maxN(c.s, info.s) }); ev('ctf', { id, h: info.h, tr: info.t }); if (first) today().k.lesson = today().k.lesson || now(); /* an old flag typed again is not today's work */ save(); },
     ctfTouch(id, field) { if (!live()) return; const c = s.C[id] = s.C[id] || { d: 0, h: 0, t: 0, s: 0 }; c[field] = (c[field] || 0) + 1; save(); },
     medal(id) { if (!live()) return false; if (s.M[id]) return false; s.M[id] = now(); ev('medal', { id }); save(); return true; },
     review(qid, ok) {
@@ -260,9 +291,11 @@ const Coach = (() => {
     on(f) { listeners.push(f); },
     save() { LS.set(K_COACH, c); listeners.forEach(f => f()); Sync.schedule(); },
     /* unit override for a player: player-specific beats "all" when newer */
-    unit(pid, uid) { const a = c.U['*'] && c.U['*'][uid], b = pid && c.U[pid] && c.U[pid][uid]; const w = lww(a, b); return w && w.m || ''; },
+    unit(pid, uid) { const a = c.U['*'] && c.U['*'][uid], b = pid && c.U[pid] && c.U[pid][uid]; const w = lww(a, b); return Coach.fresh(w) && w.m || ''; },
+    /* choices made before the current season do not follow the players into it */
+    fresh: x => !!x && (x.u || x.t || 0) >= SEASON.at,
     helpSet(key, patch) { c.HA[key] = Object.assign({}, c.HA[key] || {}, patch, { u: now() }); Coach.save(); },
-    stage2(pid) { const w = lww(c.ctfU['*'], pid && c.ctfU[pid]); return w && w.m || ''; }
+    stage2(pid) { const w = lww(c.ctfU['*'], pid && c.ctfU[pid]); return Coach.fresh(w) && w.m || ''; }
   };
 })();
 
@@ -286,7 +319,7 @@ const Sync = (() => {
   const local = name => name === 'coach' ? Coach.get() : name === 'p' ? Prof.get() : Kid.of(name);
   const paint = () => App.paintSync && App.paintSync();
   /* a device still on the previous version cannot merge these new fields; when they are the only difference, answer slowly so two devices never write back and forth */
-  const lite = x => { const o = Object.assign({}, x); delete o.F; delete o.B; delete o.vac; delete o.ex; delete o.dq; delete o.DR; delete o.DU; return o; };
+  const lite = x => { const o = Object.assign({}, x); delete o.F; delete o.B; delete o.vac; delete o.ex; delete o.dq; delete o.DR; delete o.DU; delete o.z; delete o.CS; return o; };
   function attach(m) { api = m; state = 'wait'; start(); }
   function fail() { state = 'fail'; paint(); }
   function onDoc(name, val) {

@@ -32,7 +32,7 @@ const Drill = {
   /* the message this player should get now, or null */
   due(pid) {
     const k = Kid.of(pid), DR = k.DR || {}, today = dayKey();
-    const sent = Object.entries(Coach.get().dq || {}).filter(([id, q]) => q.id && (q.to === '*' || q.to === pid) && Drill.one(q.id) && !(DR['c.' + id] && DR['c.' + id].r) && now() - q.u < 14 * 864e5).sort((a, b) => a[1].u - b[1].u)[0];
+    const sent = Object.entries(Coach.get().dq || {}).filter(([id, q]) => q.id && (q.to === '*' || q.to === pid) && Drill.one(q.id) && !(DR['c.' + id] && DR['c.' + id].r) && Coach.fresh(q) && now() - q.u < 14 * 864e5).sort((a, b) => a[1].u - b[1].u)[0];
     if (sent) return { key: 'c.' + sent[0], id: sent[1].id };
     const n = Drill.freq(); if (!n || !k.pledge || Fly.isOff(pid, today)) return null;
     if (Object.entries(DR).some(([key, x]) => x.r && !key.startsWith('c.') && dayKey(x.u) === today)) return null;   /* never two in one day */

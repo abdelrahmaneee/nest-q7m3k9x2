@@ -7,8 +7,14 @@ const Art = (() => {
     blue: ['#1F3F85', '#4B80E0', 'أزرق'], red: ['#7E1F24', '#D9534F', 'أحمر'], green: ['#17563A', '#37AE71', 'أخضر'], gold: ['#7A4C00', '#E0A21B', 'ذهبي'], purple: ['#432478', '#8E6BE8', 'بنفسجي'], orange: ['#8E3D0C', '#F08A3C', 'برتقالي'],
     teal: ['#0D4F57', '#2EC4B6', 'فيروزي'], silver: ['#475569', '#B4C0D0', 'فضي'],
     ngreen: ['#0C2B20', '#2BD67B', 'أخضر نيون'], ncyan: ['#0A2838', '#2BC8F0', 'سماوي نيون'], npink: ['#380E32', '#F04CC8', 'وردي نيون'], nred: ['#380E13', '#FF5A6A', 'أحمر نيون'], namber: ['#33250A', '#FFC53D', 'كهرماني'],
-    nviolet: ['#24124A', '#A78BFA', 'بنفسجي نيون'], nwhite: ['#1E293B', '#E6F0FF', 'أبيض ثلجي']
+    nviolet: ['#24124A', '#A78BFA', 'بنفسجي نيون'], nwhite: ['#1E293B', '#E6F0FF', 'أبيض ثلجي'],
+    /* sold in the feather shop */
+    pink: ['#8C2A5B', '#F48FB9', 'وردي'], sky: ['#1F5C8A', '#7CC8F5', 'سماوي'], mint: ['#1C6B55', '#8FE3C4', 'نعناعي'], lav: ['#5A3F8F', '#C3A6F2', 'لافندر'], olive: ['#3B4420', '#97A552', 'زيتي'], coal: ['#15181F', '#59616F', 'فحمي'],
+    lava: ['#5E1408', '#FF7A2B', 'الحمم', ['#FFD23F', '#FF7A2B', '#B3200E']], rainbow: ['#4B3A8F', '#FF9E57', 'قوس قزح', ['#FF5A6A', '#FFB02E', '#49C46B', '#3E8BF0', '#8E5BE8']],
+    norange: ['#36190A', '#FF9A3D', 'برتقالي نيون'], nmint: ['#0B2A2B', '#5FF0D0', 'نعناع نيون'], nrose: ['#34101F', '#FF8FB8', 'زهري نيون'],
+    ngalaxy: ['#1A1440', '#A78BFA', 'المجرّة', ['#F04CC8', '#7B5CFF', '#2BC8F0', '#141B4A']], nflame: ['#2A0F14', '#FF6B4A', 'اللهب الأزرق', ['#9BE8FF', '#2B8CFF', '#5A2BD6', '#FF5A6A']]
   };
+  const X = { cos: {}, acc: {}, pet: {}, fx: {}, bg: {} }; /* shop drawings, filled by art2.js */
   /* costumes open one after another as points grow.
      stage 1: total XP. Guaranteed XP from lessons+tests alone reaches 4600 at the end of stage 1,
      so the last day costume (4300) is always reachable, and medals/daily play bring each one earlier.
@@ -16,7 +22,7 @@ const Art = (() => {
      so the last night costume (3400) is always reachable and arrives well before the end. */
   const LOOKS = {
     s1: {
-      cos: [['classic', 'حارس العُش', null], ['astro', 'رائد الفضاء', { xp: 150 }], ['detective', 'المحقّق الرقمي', { xp: 400 }], ['coder', 'المبرمج', { xp: 700 }], ['scientist', 'العالِم', { xp: 1000 }], ['netguard', 'حارس الشبكة', { xp: 1400 }], ['knight', 'حارس الجدار الناري', { xp: 1800 }], ['analyst', 'محلّل مركز الأمن', { xp: 2300 }], ['cryptor', 'سيّد التشفير', { xp: 2800 }], ['whitehat', 'الهاكر الأخلاقي', { xp: 3300 }], ['hero', 'البطل الرقمي', { xp: 3800 }], ['king', 'الملك', { xp: 4300, crown: 1 }]],
+      cos: [['classic', 'حارس العُش', null], ['astro', 'رائد الفضاء', { xp: 150 }], ['detective', 'المحقّق الرقمي', { xp: 400 }], ['coder', 'المبرمج', { xp: 700 }], ['scientist', 'العالِم', { xp: 1000 }], ['netguard', 'حارس الشبكة', { xp: 1400 }], ['knight', 'حارس الجدار الناري', { xp: 1800 }], ['analyst', 'محلّل مركز الأمن', { xp: 2300 }], ['cryptor', 'سيّد التشفير', { xp: 2800 }], ['whitehat', 'الهاكر الأخلاقي', { xp: 3300 }], ['hero', 'البطل الرقمي', { xp: 3800 }], ['skylord', 'سيد السماء', { xp: 4300 }]],
       col: ['natural', 'blue', 'red', 'green', 'gold', 'purple', 'orange', 'teal', 'silver'],
       colReq: { teal: { xp: 600 }, silver: { xp: 2000 } },
       th: [['sky', 'السماء'], ['forest', 'الغابة'], ['sunset', 'الغروب'], ['candy', 'الحلوى'], ['desert', 'الصحراء']]
@@ -27,11 +33,6 @@ const Art = (() => {
       colReq: { nviolet: { np: 600 }, nwhite: { np: 2200 } },
       th: [['neon', 'النيون'], ['synth', 'السينث'], ['ice', 'الجليد'], ['ember', 'الجمر']]
     }
-  };
-  /* accessories bought with golden feathers (never with money): worn with any costume */
-  const ACC = {
-    none: ['بلا إضافة', 0], scarf: ['وشاح الطيّار', 25], goggles: ['نظارة الطيران', 40], medal: ['وسام الشجاعة', 60], satchel: ['حقيبة ساعي البريد', 80], tablet: ['لوح الخرائط', 100],
-    drone: ['درون مرافق', 140], bug: ['خنفساء آلية', 170], lantern: ['فانوس الليل', 200], flag: ['راية الفريق', 240], aura: ['هالة البيانات', 320]
   };
 
   /* ---------- colour helpers ---------- */
@@ -78,10 +79,10 @@ const Art = (() => {
 
   /* ---------- costumes: layers {back, body, neck, face, top, hidePlume} ---------- */
   function costume(cos, c, id, lvl) {
-    const L = { back: '', body: '', neck: '', face: '', top: '' }; const S = c.neon, D = '#14202F';
+    const L = { back: '', body: '', neck: '', face: '', top: '', front: '' }; const S = c.neon, D = '#14202F';
     const clip = x => '<g clip-path="url(#bc' + id + ')">' + x + '</g>';
     const st = (col, w = 1.8) => ' stroke="' + col + '" stroke-width="' + w + '" stroke-linejoin="round" stroke-linecap="round"';
-    /* round-topped hat sitting on the crown */
+    if (X.cos[cos]) return Object.assign(L, X.cos[cos]({ c, S, id, clip, st, BODY, HEAD }));
     switch (cos) {
       case 'classic':
         L.body = clip('<path d="M60 104C80 118 110 122 140 108" fill="none"' + st('#5B3517', 9) + '/><path d="M60 104C80 118 110 122 140 108" fill="none"' + st('#8A5A2B', 5) + '/>') + '<g class="core"><path d="M82 105l11 6.5v13L82 131l-11-6.5v-13z" fill="#0E2238"' + st('#F2B63C', 2.4) + '/><path d="M82 111l6 3.6v7.2L82 125.4l-6-3.6v-7.2z" fill="' + c.glow + '"/><circle cx="82" cy="118" r="2" fill="#fff"/></g>';
@@ -191,16 +192,14 @@ const Art = (() => {
   function accessory(a, c) {
     const st = (col, w = 1.8) => ' stroke="' + col + '" stroke-width="' + w + '" stroke-linejoin="round" stroke-linecap="round"';
     const o = { back: '', neck: '', top: '', front: '' };
+    if (X.acc[a]) return Object.assign(o, X.acc[a]({ c, st }));
     if (a === 'scarf') { o.back = '<path class="tie" d="M132 98C152 96 166 106 186 98L184 112C166 118 150 110 130 110Z" fill="#E0563F"' + st('#7A2412') + '/>'; o.neck = '<path d="M72 90C88 104 120 106 141 91L144 103C120 118 86 116 69 102Z" fill="#E0563F"' + st('#7A2412') + '/><path d="M80 101l3 8M96 106l1 8M114 106l-1 8M130 101l-3 8"' + st('#FFD36B', 2.4) + '/>'; }
     if (a === 'goggles') o.top = '<path d="M72 38C92 28 118 30 138 42"' + st('#5B3517', 7) + ' fill="none"/><g fill="#BFE6FF"' + st('#7A4E1E', 3.4) + '><circle cx="86" cy="32" r="10"/><circle cx="108" cy="31" r="10"/></g><path d="M80 29q4-5 9-4M102 28q4-5 9-4"' + st('#fff', 2.2) + ' fill="none"/>';
     if (a === 'medal') o.front = '<path d="M70 128l6 14l7-14z" fill="#2F6BD8"' + st('#12274B', 1.4) + '/><circle cx="76.5" cy="149" r="10.5" fill="#F7C53B"' + st('#8A5A00', 2.2) + '/><path d="M76.5 142l2.1 4.4l4.8.600l-3.5 3.3l.900 4.8l-4.3-2.4l-4.3 2.4l.900-4.8l-3.5-3.3l4.8-.600z" fill="#fff"/>';
     if (a === 'satchel') o.front = '<path d="M126 92L72 142"' + st('#4A2C12', 6) + '/><path d="M126 92L72 142"' + st('#A6713A', 3) + '/><rect x="50" y="138" width="38" height="28" rx="6" fill="#A6713A"' + st('#4A2C12', 2.2) + '/><path d="M50 144C58 157 80 157 88 144"' + st('#4A2C12', 2.2) + ' fill="#8A5A2B"/><circle cx="69" cy="153" r="3" fill="#F7C53B"/>';
     if (a === 'tablet') o.front = '<g transform="rotate(-10 58 152)"><rect x="38" y="136" width="42" height="31" rx="4" fill="#0E2238"' + st('#5B6B86', 2.4) + '/><path d="M43 158l8-10l6 6l8-12l9 14"' + st('#5BE39B', 2.2) + ' fill="none"/><circle cx="65" cy="142" r="2.6" fill="#FF6B6B"/></g>';
-    if (a === 'drone') o.front = '<g class="buddy"><path d="M20 34H56"' + st('#33425F', 3) + '/><ellipse class="rot" cx="20" cy="31" rx="13" ry="2.6" fill="#8FA3BC"/><ellipse class="rot" cx="56" cy="31" rx="13" ry="2.6" fill="#8FA3BC"/><rect x="27" y="33" width="22" height="15" rx="7" fill="#E9F1FB"' + st('#33425F', 2) + '/><circle cx="38" cy="40.5" r="4.6" fill="#0E2238"/><circle cx="38" cy="40.5" r="2" fill="' + c.glow + '"/></g>';
-    if (a === 'bug') o.front = '<g class="buddy2" transform="translate(164 168)"><path d="M-13-4l-7-5M-14 2h-8M-12 8l-7 5M13-4l7-5M14 2h8M12 8l7 5"' + st('#1B2A40', 2.4) + '/><ellipse cx="0" cy="3" rx="14" ry="11" fill="#2EC4B6"' + st('#0D3F45', 2) + '/><path d="M0-8V14"' + st('#0D3F45', 2) + '/><circle cx="0" cy="-10" r="6.5" fill="#17606A"' + st('#0D3F45', 2) + '/><circle cx="-2.6" cy="-11" r="1.7" fill="#FFD36B"/><circle cx="2.6" cy="-11" r="1.7" fill="#FFD36B"/></g>';
     if (a === 'lantern') o.front = '<g transform="translate(40 138)"><circle class="core" r="26" cy="16" fill="#FFD36B" opacity=".28"/><path d="M-6 0C-6-9 6-9 6 0"' + st('#5B3517', 2.6) + ' fill="none"/><path d="M-9 2H9L11 26H-11Z" fill="#FFE9A8"' + st('#5B3517', 2.2) + '/><path d="M0 8c4 5 5 7 5 10a5 5 0 0 1-10 0c0-3 1-5 5-10z" fill="#F2843A"/><path d="M-12 28H12"' + st('#5B3517', 4) + '/></g>';
     if (a === 'flag') o.back = '<path d="M168 26V190"' + st('#5B3517', 5) + '/><path class="flagw" d="M168 28C182 20 190 36 208 26V56C192 66 184 50 168 58Z" fill="' + c.glow + '"' + st(c.line, 1.8) + '/><circle cx="168" cy="23" r="4.4" fill="#F7C53B"' + st('#8A5A00', 1.6) + '/>';
-    if (a === 'aura') o.back = '<g class="orbit"><circle cx="100" cy="104" r="86" fill="none"' + st(c.glow, 1.8) + ' stroke-dasharray="3 11" opacity=".9"/><g fill="' + c.glow + '" font-family="monospace" font-size="13" font-weight="700"><text x="96" y="16">1</text><text x="184" y="110">0</text><text x="8" y="110">0</text><text x="96" y="200">1</text></g></g>';
     return o;
   }
 
@@ -216,16 +215,19 @@ const Art = (() => {
       line: mix(dark, '#0A0A12', .62), d0: mix(dark, '#05060C', isNight ? .1 : .16), d1: dark, m0: mix(dark, light, isNight ? .22 : .34), m1: mix(dark, light, isNight ? .36 : .56), l0: mix(dark, light, isNight ? .52 : .82),
       neon: isNight ? light : '#5BE39B', glow: isNight ? light : '#3FD0FF'
     };
+    /* gradient plumage: every feather carries the whole range of colours */
+    let gdefs = ''; if (pal[3]) { const G = (n, sh) => { gdefs += '<linearGradient id="' + n + id + '" x1="0" y1="0" x2=".35" y2="1">' + pal[3].map((x, i) => '<stop offset="' + r1(i / (pal[3].length - 1)) + '" stop-color="' + mix(x, '#05060C', sh) + '"/>').join('') + '</linearGradient>'; return 'url(#' + n + id + ')'; }; c.d0 = G('ga', .3); c.d1 = G('gb', .18); c.m0 = G('gc', .1); c.m1 = c.l0 = G('gd', 0); }
     const headA = nat ? '#F4D79A' : isNight ? mix(light, '#0E1526', .72) : mix(light, '#FFF8E8', .86), headB = nat ? '#C98A35' : isNight ? mix(light, '#0E1526', .88) : mix(light, '#FFF8E8', .55);
     const chestA = nat ? '#C08A4C' : isNight ? mix(dark, light, .3) : mix(light, '#FFF8E8', .42), chestB = nat ? '#6E4320' : isNight ? dark : mix(dark, light, .62);
     const iris = isNight ? light : '#FFB21E';
     const open = mood === 'happy' || mood === 'wow' || !!opt.open;
-    const defs = '<defs><clipPath id="bc' + id + '"><path d="' + BODY + '"/></clipPath>' +
+    const defs = '<defs>' + gdefs + '<clipPath id="bc' + id + '"><path d="' + BODY + '"/></clipPath>' +
       '<radialGradient id="hd' + id + '" cx=".35" cy=".28" r=".95"><stop offset="0" stop-color="' + mix(headA, '#FFFFFF', isNight ? .06 : .4) + '"/><stop offset=".55" stop-color="' + headA + '"/><stop offset="1" stop-color="' + headB + '"/></radialGradient>' +
       '<radialGradient id="bd' + id + '" cx=".28" cy=".25" r="1"><stop offset="0" stop-color="' + chestA + '"/><stop offset="1" stop-color="' + chestB + '"/></radialGradient>' +
       '<linearGradient id="bk' + id + '" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD25E"/><stop offset=".55" stop-color="#F2A41F"/><stop offset="1" stop-color="#3C3A44"/></linearGradient>' +
       '<radialGradient id="ir' + id + '" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="' + mix(iris, '#FFFFFF', .45) + '"/><stop offset="1" stop-color="' + mix(iris, '#7A3A00', isNight ? .05 : .3) + '"/></radialGradient></defs>';
-    const K = costume(cos, c, id, lvl), A = accessory(look.acc, c);
+    const K = costume(cos, c, id, lvl), A = accessory(look.acc, c), hc = { c, st: (col, w = 1.8) => ' stroke="' + col + '" stroke-width="' + w + '" stroke-linejoin="round" stroke-linecap="round"', id };
+    const fx = !opt.head && X.fx[look.fx] ? X.fx[look.fx](hc) : { back: '', front: '' }, pet = !opt.head && X.pet[look.pet] ? '<g class="buddy">' + X.pet[look.pet](hc) + '</g>' : '';
     /* tail */
     let tail = ''; [[-40, 40], [-30, 44], [-20, 46], [-10, 44]].forEach((f, i) => { tail += feather(124 - i * 5, 152 + i * 2, f[0], f[1], 15, i % 2 ? c.d1 : c.d0, c.line, c.l0); });
     /* legs */
@@ -244,7 +246,7 @@ const Art = (() => {
     const beakTop = 'M80 49C68 45 55 50 49 62C45 71 45 82 48.5 90C52 82 57 77.5 65 77C72 77 79 77 83 73.5C86 66 86 55 80 49Z';
     const lower = mood === 'wow' ? '<path d="M60 79C61 93 70 100 81 95C85 90 86 85 84 75C77 78 68 79 60 79Z" fill="#7A2B22" stroke="' + c.line + '" stroke-width="1.7"/><path d="M64 88C69 95 77 96 82 91C77 87 70 86 64 88Z" fill="#E8705F"/>' : '<path d="M60 78C63 85 73 88 84 81L83 73.5C76 77 68 78 60 78Z" fill="#D98C14" stroke="' + c.line + '" stroke-width="1.7" stroke-linejoin="round"/>';
     const beak = lower + '<path d="' + beakTop + '" fill="url(#bk' + id + ')" stroke="' + c.line + '" stroke-width="2" stroke-linejoin="round"/><path d="M80 49C76.5 55 76.5 66 83 73.5C86 66 86 55 80 49Z" fill="#FFDD86" stroke="' + c.line + '" stroke-width="1.2"/><ellipse cx="71" cy="58" rx="2.7" ry="1.7" transform="rotate(-20 71 58)" fill="#6B3E06"/><path d="M64 52.5C58 55 54.5 60 52.5 65" stroke="#FFF3CF" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".85"/>' + (mood === 'wow' || mood === 'sad' ? '' : '<path d="M83 75C88 77 91 75 92 71" stroke="' + c.line + '" stroke-width="2.2" stroke-linecap="round" fill="none"/>');
-    const masked = ['ninja', 'hero'].includes(cos);
+    const masked = ['ninja', 'hero'].includes(cos) || K.masked;
     let eye;
     const E = { x: 98, y: 59 };
     if (mood === 'sleep') eye = '<path d="M87 60C92 66 104 66 109 59" stroke="' + (masked ? '#fff' : c.line) + '" stroke-width="3.4" fill="none" stroke-linecap="round"/><g class="zz" fill="' + c.glow + '" font-family="monospace" font-weight="700"><text x="142" y="26" font-size="17">z</text><text x="156" y="12" font-size="12">z</text></g>';
@@ -258,15 +260,18 @@ const Art = (() => {
     const browC = masked ? (isNight ? c.neon : '#0B173A') : isNight ? light : mix(headB, '#2A1608', nat ? .55 : .62);
     const brow = '<g transform="translate(0 ' + browY + ') rotate(' + browA + ' 98 48)"><path d="M78 49C86 45 100 43 114 49C117 50 116 53 113 52.5C102 50 92 52 83 57C79 58 76 52 78 49Z" fill="' + browC + '" stroke="' + c.line + '" stroke-width="1.1"/></g>';
     const cheek = mood === 'happy' && !isNight ? '<ellipse cx="104" cy="79" rx="7" ry="4" fill="#F08A6A" opacity=".34"/>' : '';
-    const hatOn = ['hood', 'astro'].includes(cos) || K.top;
+    const hatOn = ['hood', 'astro'].includes(cos) || (K.top && !K.crest);
     const headG = '<g class="hd">' + (hatOn && cos !== 'phantom' && cos !== 'scientist' && cos !== 'glitch' ? '' : crest) + '<path d="' + HEAD + '" fill="url(#hd' + id + ')" stroke="' + c.line + '" stroke-width="2" stroke-linejoin="round"/>' + hackles + cheek + (cos === 'shadow' ? '<path d="' + HEAD + '" fill="#0E1322" opacity=".55"/>' : '') + K.face + eye + brow + beak + K.top + A.top + '</g>';
     const wingL = open ? openWing(74, 104, -1, c, true) : '<g class="wf">' + feather(66, 100, 14, 52, 16, c.d1, c.line, c.l0) + feather(70, 98, 20, 40, 15, c.m0, c.line) + '</g>';
     const wingR = mood === 'think' ? thinkWing(c) : open ? openWing(132, 104, 1, c) : closedWing(c);
     const sleepRot = mood === 'sleep' ? ' transform="rotate(-7 100 96)"' : mood === 'think' ? ' transform="rotate(5 100 92)"' : '';
     const cls = 'eagle m-' + mood + (opt.cls ? ' ' + opt.cls : '');
     if (opt.head) return '<svg class="eagle face" viewBox="26 -6 134 134" aria-hidden="true">' + defs + K.back + body + K.body + K.neck + A.neck + headG + '</svg>';
-    return '<svg class="eagle" data-m="' + mood + '" viewBox="0 0 220 220" aria-hidden="true">' + defs + '<ellipse class="gsh" cx="108" cy="207" rx="52" ry="6" fill="#000" opacity=".13"/><g transform="' + (open ? 'translate(17 26) scale(.92)' : 'translate(9 16)') + '"><g class="bob">' + A.back + K.back + (open ? wingL + wingR : '') + tail + (open ? '' : wingL) + legs + body + K.body + (open ? '' : wingR) + A.front + K.neck + A.neck + '<g' + sleepRot + '>' + headG + '</g></g></g></svg>'.replace('m-', 'm-');
+    return '<svg class="eagle" data-m="' + mood + '" viewBox="0 0 220 220" aria-hidden="true">' + defs + '<ellipse class="gsh" cx="108" cy="207" rx="52" ry="6" fill="#000" opacity=".13"/><g transform="' + (open ? 'translate(17 26) scale(.92)' : 'translate(9 16)') + '"><g class="bob">' + (fx.back || '') + K.back + A.back + (open ? wingL + wingR : '') + tail + (open ? '' : wingL) + legs + body + K.body + (open ? '' : wingR) + K.front + A.front + K.neck + A.neck + '<g' + sleepRot + '>' + headG + '</g></g>' + pet + (fx.front || '') + '</g></svg>';
   }
+
+  /* a companion alone, for the shop shelf */
+  function petIcon(p, night, col) { const pal = COLORS[col] || COLORS.natural, c = { glow: night ? pal[1] : '#3FD0FF', line: '#14202F' }; const st = (q, w = 1.8) => ' stroke="' + q + '" stroke-width="' + w + '" stroke-linejoin="round" stroke-linecap="round"'; return '<svg class="eagle" viewBox="' + (['drone', 'sat', 'jelly'].includes(p) ? '-28 108 84 84' : '140 130 80 80') + '" aria-hidden="true">' + X.pet[p]({ c, st, id: 'p' + (++uid) }) + '</svg>'; }
 
   /* rank emblem: a white hat that grows richer. level 0..6 */
   function hat(lvl = 0) {
@@ -323,7 +328,7 @@ const Art = (() => {
 
   /* landscape strip: sun or moon, clouds, three ridges; colours come from CSS variables */
   function scene(o) {
-    o = o || {}; const h = o.h || 170;
+    o = o || {}; const h = o.h || 170; if (o.bg && X.bg[o.bg]) return X.bg[o.bg](h, 'b' + (++uid));
     return '<svg class="scene" viewBox="0 0 800 ' + h + '" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle class="sc-sun" cx="640" cy="' + (h * .34) + '" r="34"/>' +
       '<g class="sc-cl c1"><path d="M90 60a16 16 0 0 1 30-8a20 20 0 0 1 38 4a13 13 0 0 1 4 25H96a11 11 0 0 1-6-21z"/></g><g class="sc-cl c2"><path d="M430 38a13 13 0 0 1 24-6a16 16 0 0 1 30 3a10 10 0 0 1 4 20h-54a9 9 0 0 1-4-17z"/></g>' +
       '<path class="sc-r1" d="M0 ' + (h - 52) + 'L70 ' + (h - 96) + 'L130 ' + (h - 62) + 'L214 ' + (h - 118) + 'L300 ' + (h - 58) + 'L372 ' + (h - 92) + 'L452 ' + (h - 54) + 'L548 ' + (h - 126) + 'L640 ' + (h - 60) + 'L716 ' + (h - 98) + 'L800 ' + (h - 52) + 'V' + h + 'H0Z"/>' +
@@ -349,6 +354,7 @@ const Art = (() => {
     play: '<path d="M7 4v16l13-8z"/>',
     check: '<path d="m5 12 5 5 9-10"/>',
     msg: '<path d="M4 5h16v11H8l-4 4z"/>',
+    gift: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10 3 6 3 7 6c.500 1 3 1 5 1Zm0 0c2-4 6-4 5-1-.500 1-3 1-5 1Z"/>',
     dl: '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
     eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
@@ -359,6 +365,6 @@ const Art = (() => {
 
   /* app mark: the eagle's head */
   const logo = (night) => '<span class="lg' + (night ? ' n' : '') + '">' + eagle('idle', 0, false, { cos: 'none', col: 'natural' }, { head: 1 }) + '</span>';
-  return { eagle, hat, medal, ic, logo, LOOKS, COLORS, ACC, scene, egg, villain, VILLAINS, plumeIcon, shieldIcon, mix };
+  return { eagle, petIcon, hat, medal, ic, logo, LOOKS, COLORS, X, scene, egg, villain, VILLAINS, plumeIcon, shieldIcon, mix };
 })();
 const ic = Art.ic;

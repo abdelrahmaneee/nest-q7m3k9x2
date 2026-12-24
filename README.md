@@ -6,3 +6,11 @@
 ## Surprise messages and missions for two
 `team.js` schedules both from the synced progress (seeded, no server). Messages: `content/drills.js`. Missions: `content/duo.js`,
 generators that give the same puzzle on both devices for the same seed. Nothing is used before its lesson is finished.
+
+## Feather shop, weekly king, seasons
+- `shop.js`: the catalogue (`Shop.ITEMS`: kind, id, name, price, audience `b`/`g`/`a`, stage 1 day / 2 night / 0 both) and one screen for the shop and the wardrobe. Purchases live in `kid.B['kind.id']`; what is worn lives in `kid.look`. `App.lookOf` only shows owned things.
+- `art2.js`: the drawings of shop items (`Art.X.cos/acc/pet/fx/bg`). Add a drawing, then a line in `Shop.ITEMS`.
+- The king's costume is not owned by anyone: `look.kw` holds the week it was put on, and it shows only while `App.isKing(pid)` is true (best of last week; ties share it).
+- Reward limits: clean repeats 2 a day, duels 2 a week with at least 3 right answers, team rewards from 40 points, weekly streak gift only on the day it is reached, `Clock` corrects a moved device clock.
+- `SEASON` (core.js): records with `g < SEASON.g` belong to the previous season and are archived on the device (`oqab_arc_k*`). Raise `g` by 1000 and set `at` to start a new season.
+- Prices follow about 120 feathers a week for a steady learner (`econ` simulation).

@@ -65,7 +65,11 @@ const Fly = {
   lvl: a => Math.min(10, Math.floor(a / 10) + 1),
 
   /* ---------- golden feathers ---------- */
-  earned(k) { return Object.values(k.F || {}).reduce((a, x) => a + (x.n || 0), 0); },
+  /* a record dated in the future (a device whose clock was moved) counts only when that day really comes */
+  earned(k) { const max = now() + 2 * 36e5; return Object.values(k.F || {}).reduce((a, x) => a + ((x.t || 0) <= max ? x.n || 0 : 0), 0); },
+  /* repeated lessons without mistakes: two rewarded a day */
+  REDO: 2,
+  redoLeft() { const k = Kid.get(), t = dayKey(); return Math.max(0, Fly.REDO - Object.entries(k.F || {}).filter(([id, f]) => id.startsWith('pf.') && dayKey(f.t) === t && f.t - ((k.L[id.slice(3)] || {}).d || 0) > 60000).length); },
   spent(k) { return Object.values(k.B || {}).reduce((a, x) => a + (x.p || 0), 0); },
   bal(k) { return Math.max(0, Fly.earned(k) - Fly.spent(k)); },
 
@@ -83,7 +87,7 @@ const Fly = {
     const k = Kid.of(pid), t = dayKey(), dv = k.D[t] || {}; const o = { rx: 0, ty: 0, sec: 0, xp: 0, perf: 0, lessons: 0, redo: 0 };
     for (const x in dv) { o.rx = Math.max(o.rx, dv[x].rx || 0); o.ty = Math.max(o.ty, dv[x].ty || 0); o.sec += dv[x].s || 0; }
     App.xpItems(k).it.forEach(([tt, x]) => { if (tt && dayKey(tt) === t) o.xp += x; });
-    Object.values(k.E || {}).forEach(e => { if (e.k === 'lesson' && dayKey(e.t) === t) { o.lessons++; const L = k.L[e.id]; if (L && L.d && dayKey(L.d) < t) o.redo++; } });
+    { const S = new Set(); Object.values(k.E || {}).forEach(e => { if (e.k === 'lesson' && dayKey(e.t) === t) S.add(e.id); }); S.forEach(id => { o.lessons++; const L = k.L[id]; if (L && L.d && dayKey(L.d) < t) o.redo++; }); }
     Object.entries(k.F || {}).forEach(([id, f]) => { if (id.startsWith('pf') && dayKey(f.t) === t) o.perf++; });
     return o;
   },
@@ -107,8 +111,8 @@ const Fly = {
       Fly.quests(pid).forEach(q => { if (q.done) give(q.key, 5, q.t); });
       const S = Fly.state(pid); if (S.today.tasks === 3) give('d.' + t, 5 + S.layer, 'أنجزت مهام اليوم الثلاث');
       for (let i = 1; i <= Fly.layerOf(S.peak); i++) give('L.' + i, 10 + i * 5, 'وصلت إلى ' + Fly.LAYERS[i].n, fresh);
-      if (S.streak && S.streak % 7 === 0) give('s.' + t, 10, S.streak + ' أيام متتالية');
-      const B = Fly.boss(pid); if (B.hp <= 0 && B.mine) give('b.' + B.week, 10, 'هزمتم «' + B.name + '»');
+      if (S.streak && S.streak % 7 === 0 && S.today.tasks >= 2) give('s.' + t, 10, S.streak + ' أيام متتالية');
+      const B = Fly.boss(pid); if (B.hp <= 0 && B.mine >= (B.team ? App.SHARE : 1)) give('b.' + B.week, 10, 'هزمتم «' + B.name + '»');
       if (got.length) { Snd.coin(); const n = got.reduce((a, x) => a + x[0], 0); toast(Art.plumeIcon(20) + ' <b>+' + n + '</b> · ' + esc(got.map(x => x[1]).slice(0, 2).join(' · ')), 3400); }
     } finally { Fly.busy = false; }
   },
@@ -122,7 +126,7 @@ const Fly = {
   },
   bossCard(pid) {
     const B = Fly.boss(pid); const out = B.hp <= 0;
-    return '<div class="card boss' + (out ? ' won' : '') + '"><div class="bimg">' + Art.villain(B.idx, B.hp) + '</div><div class="btx"><small class="muted">خصم هذا الأسبوع' + (B.team ? ' · تهزمونه معاً' : '') + '</small><h3>' + esc(B.name) + '</h3>' + (out ? '<p><b>هُزم!</b> ' + (B.team ? 'كل من شارك حصل على +30 XP و 10 ريشات.' : 'حصلت على 10 ريشات.') + ' خصم جديد يأتي يوم السبت.</p>' : '<p>' + esc(B.d) + '. ' + (B.team ? 'اجمعوا معاً ' + B.goal + ' نقطة هذا الأسبوع لتهزموه، فيحصل كل من شارك على +30 XP و 10 ريشات.' : 'اجمع ' + B.goal + ' نقطة هذا الأسبوع لتهزمه وتربح 10 ريشات.') + '</p>') +
+    return '<div class="card boss' + (out ? ' won' : '') + '"><div class="bimg">' + Art.villain(B.idx, B.hp) + '</div><div class="btx"><small class="muted">خصم هذا الأسبوع' + (B.team ? ' · تهزمونه معاً' : '') + '</small><h3>' + esc(B.name) + '</h3>' + (out ? '<p><b>هُزم!</b> ' + (B.team ? 'كل من شارك بـ ' + App.SHARE + ' نقطة أو أكثر حصل على +30 XP و 10 ريشات.' : 'حصلت على 10 ريشات.') + ' خصم جديد يأتي يوم السبت.</p>' : '<p>' + esc(B.d) + '. ' + (B.team ? 'اجمعوا معاً ' + B.goal + ' نقطة هذا الأسبوع لتهزموه، فيحصل كل من شارك بـ ' + App.SHARE + ' نقطة أو أكثر على +30 XP و 10 ريشات.' : 'اجمع ' + B.goal + ' نقطة هذا الأسبوع لتهزمه وتربح 10 ريشات.') + '</p>') +
       '<div class="hp" role="img" aria-label="قوة الخصم ' + B.hp + ' بالمئة"><i style="width:' + B.hp + '%"></i></div><small class="muted"><bdi>' + Math.min(B.sum, B.goal) + ' / ' + B.goal + '</bdi> نقطة' + (B.team ? ' · نصيبك <bdi>' + B.mine + '</bdi>' : '') + '</small></div></div>';
   },
 
@@ -170,27 +174,11 @@ const Fly = {
     Fly.backModal(S);
   },
   newsModal(pid, n) {
-    modal('<div class="mhero">' + Art.eagle('happy', 3, false, App.lookOf(Kid.get(), false)) + '</div><h2 style="text-align:center">كبرتُ يا ' + esc(App.pname(pid)) + '!</h2><p>نبت لي ريش جديد، وعندي أخبار:</p><ul class="news"><li>🕊️ <b>مستوى الطيران:</b> نرتفع معاً كل يوم نتعلّم فيه، وننزل إذا غبنا.</li><li>' + Art.plumeIcon(20) + ' <b>ريشات ذهبية:</b> تشتري بها إضافات من خزانتك. هديتك الآن: <b>' + n + '</b>.</li><li>👾 <b>خصم كل أسبوع:</b> تهزمه مع أخيك.</li><li>🏝️ <b>جزر جديدة</b> على الخريطة.</li></ul><p class="muted">كل ما أنجزته محفوظ كما هو.</p><button class="btn wide" data-close>هيا نطير!</button>', { onClose: () => App.render() });
+    modal('<div class="mhero">' + Art.eagle('happy', 3, false, App.lookOf(Kid.get(), false)) + '</div><h2 style="text-align:center">كبرتُ يا ' + esc(App.pname(pid)) + '!</h2><p>نبت لي ريش جديد، وعندي أخبار:</p><ul class="news"><li>🕊️ <b>مستوى الطيران:</b> نرتفع معاً كل يوم نتعلّم فيه، وننزل إذا غبنا.</li><li>' + Art.plumeIcon(20) + ' <b>ريشات ذهبية:</b> تشتري بها أزياء ورفاقاً من المتجر. هديتك الآن: <b>' + n + '</b>.</li><li>👾 <b>خصم كل أسبوع:</b> تهزمه مع أخيك.</li><li>🏝️ <b>جزر جديدة</b> على الخريطة.</li></ul><p class="muted">كل ما أنجزته محفوظ كما هو.</p><button class="btn wide" data-close>هيا نطير!</button>', { onClose: () => App.render() });
   },
   backModal(S) {
     const a = Fly.lvl(S.before);
     modal('<div class="mhero">' + Art.eagle('sad', 3, false, App.lookOf(Kid.get(), false)) + '</div><h2 style="text-align:center">اشتقتُ إليك!</h2><p style="text-align:center">في غيابك هبّت الريح، ف' + (a > S.lvl ? 'نزلنا من المستوى <b>' + a + '</b> إلى <b>' + S.lvl + '</b>.' : 'نزلنا ' + S.debt + ' درجات.') + '</p><div class="card rescue"><b>🛟 مهمة الإنقاذ</b><p style="margin:4px 0 0">أنجز مهام اليوم الثلاث، فنستعيد <b>' + Math.ceil(S.debt / 2) + '</b> درجة دفعة واحدة، فوق ما نكسبه اليوم.</p></div><p class="muted" style="text-align:center">دروسك وميدالياتك كلها في مكانها.</p><a class="btn wide" href="#/today" data-close>أنقِذ مستواي</a>');
-  },
-
-  /* ---------- accessories in the wardrobe ---------- */
-  owns(k, a) { return a === 'none' || !a || (App.tester() && k === Kid.get()) || !!(k.B && k.B['a.' + a]); },
-  shop() {
-    const k = Kid.get(), bal = Fly.bal(k), cur = (App.look(false) || {}).acc || 'none'; const L = App.look();
-    return '<div class="card"><h3 style="margin-top:0">إضافات <small class="muted">تُلبس فوق أي زيّ</small></h3><p class="nextlook">' + Art.plumeIcon(20) + ' معك <b>' + cnt(bal, Fly.F_FE) + '</b>. تربحها من مهام اليوم، ومن الدروس بلا أخطاء، ومن إتقان الوحدات.</p><div class="picks">' + Object.keys(Art.ACC).map(a => { const own = Fly.owns(k, a), pr = Art.ACC[a][1]; return '<button class="pick' + (cur === a ? ' on' : '') + (own ? '' : bal >= pr ? ' can' : ' lock') + '" data-acc="' + a + '">' + Art.eagle('idle', 3, document.documentElement.dataset.stage === '2', { cos: L.cos, col: L.col, acc: a }) + '<br>' + Art.ACC[a][0] + (own ? '' : '<small class="need">' + Art.plumeIcon(15) + pr + '</small>') + '</button>'; }).join('') + '</div></div>';
-  },
-  mountShop() {
-    $$('[data-acc]').forEach(b => b.onclick = () => {
-      const a = b.dataset.acc, k = Kid.get(), pr = Art.ACC[a][1];
-      if (Fly.owns(k, a)) { Kid.setLook({ acc: a }); Snd.ok(); App.render(); return; }
-      if (Fly.bal(k) < pr) { Snd.bad(); toast('تحتاج ' + cnt(pr - Fly.bal(k), Fly.F_FE) + ' أخرى'); return; }
-      const m = modal('<div class="mhero">' + Art.eagle('happy', 3, false, Object.assign({}, App.look(false), { acc: a })) + '</div><h2 style="text-align:center">' + Art.ACC[a][0] + '</h2><p style="text-align:center">ثمنها ' + cnt(pr, Fly.F_FE) + ' من ريشاتك (معك ' + Fly.bal(k) + ').</p><div class="row"><button class="btn gold" style="flex:1" id="acb">اشترِها والبسها</button><button class="btn sec" data-close>لاحقاً</button></div>');
-      $('#acb', m.el).onclick = () => { if (Kid.buy('a.' + a, pr)) { Kid.setLook({ acc: a }); Snd.win(); confetti(50); } m.close(); App.render(); };
-    });
   },
 
   /* ---------- mistakes notebook ---------- */
@@ -216,15 +204,16 @@ const Fly = {
     const pool = id => Object.keys(QIDX).filter(q => { const { s, u, l } = QIDX[q]; if (s.t !== 'q' || s.code || s.o.length < 2 || /توقّع|في الصورة|أعلاه/.test(s.q || '')) return false; return T || [me, id].every(p => { const K = Kid.of(p); return l ? K.L[u.id + '.' + l.id] && K.L[u.id + '.' + l.id].d : K.T[u.id] && K.T[u.id].p; }); });
     const st = Fly.du && Fly.du.me === me ? Fly.du : (Fly.du = { me, on: 0 });
     if (!st.on) {
-      return { html: '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/today">' + ic('back', 18) + 'اليوم</a></div><h1>مبارزة العُقبان</h1><div class="card" style="text-align:center"><p>اجلسا معاً أمام هذا الجهاز. لكل واحد <b>5 أسئلة</b> بالتناوب، من دروس أنهيتماها كلاكما. كلاكما يربح <b>5 ريشات</b> مرة في اليوم، والفائز يربح 3 أخرى.</p></div><div class="players">' + foes.map(p => '<button class="player" data-f="' + p.id + '">' + Art.eagle('idle', 2, false, App.lookOf(Kid.of(p.id), false)) + '<b>' + esc(p.name) + '</b><small class="muted">' + (pool(p.id).length >= 10 ? 'تحدَّه!' : 'تحتاجان دروساً مشتركة أكثر') + '</small></button>').join('') + '</div>',
+      return { html: '<div class="row" style="margin:6px 0"><a class="btn sm sec" href="#/today">' + ic('back', 18) + 'اليوم</a></div><h1>مبارزة العُقبان</h1><div class="card" style="text-align:center"><p>اجلسا معاً أمام هذا الجهاز. لكل واحد <b>5 أسئلة</b> بالتناوب، من دروس أنهيتماها كلاكما. من يجيب عن <b>3 أسئلة صحيحة أو أكثر</b> يربح <b>5 ريشات</b>، والفائز يربح 3 أخرى. الريش لأول مبارزتين في الأسبوع، والباقي للمتعة والمراجعة.</p></div><div class="players">' + foes.map(p => '<button class="player" data-f="' + p.id + '">' + Art.eagle('idle', 2, false, App.lookOf(Kid.of(p.id), false)) + '<b>' + esc(p.name) + '</b><small class="muted">' + (pool(p.id).length >= 10 ? 'تحدَّه!' : 'تحتاجان دروساً مشتركة أكثر') + '</small></button>').join('') + '</div>',
         mount() { $$('[data-f]').forEach(b => b.onclick = () => { const q = pool(b.dataset.f); if (q.length < 10) { Snd.bad(); toast('تحتاجان دروساً مشتركة أكثر. أنهيا معاً دروس الوحدة الأولى، ثم عودا'); return; } Object.assign(st, { on: 1, foe: b.dataset.f, qs: shuffle(q).slice(0, 10), i: 0, sc: [0, 0], ans: false }); Snd.fanfare(); App.render(); }); } };
     }
     const names = [me, st.foe].map(App.pname), lk = [me, st.foe].map(p => App.lookOf(Kid.of(p), false));
     const board = '<div class="dboard">' + [0, 1].map(i => '<div class="' + (st.i % 2 === i && st.i < 10 ? 'on' : '') + '">' + Art.eagle(st.i >= 10 ? (st.sc[i] >= st.sc[1 - i] ? 'happy' : 'idle') : st.i % 2 === i ? 'think' : 'idle', 2, false, lk[i]) + '<b>' + esc(names[i]) + '</b><span class="big-num">' + st.sc[i] + '</span></div>').join('<em>ضد</em>') + '</div>';
     if (st.i >= 10) {
       const w = st.sc[0] === st.sc[1] ? -1 : st.sc[0] > st.sc[1] ? 0 : 1; const t = dayKey(), pair = [me, st.foe].sort().join('');
-      if (!App.preview && !T && !st.paid) { st.paid = 1; [me, st.foe].forEach((p, i) => { const id = 'du.' + t + '.' + pair; if (!(Kid.of(p).F || {})[id]) Kid.giveTo(p, id, 5 + (w === i ? 3 : 0)); }); }
-      return { html: '<h1 style="text-align:center">' + (w < 0 ? 'تعادل رائع!' : 'الفائز: ' + esc(names[w]) + '!') + '</h1>' + board + '<p style="text-align:center">تصافحا، فكلاكما تعلّم اليوم. وصلت ريشاتكما.</p><div class="row" style="justify-content:center"><button class="btn" id="dag">مبارزة أخرى</button><a class="btn sec" href="#/today">اليوم</a></div>', mount() { Snd.fanfare(); confetti(120); $('#dag').onclick = () => { Fly.du = null; App.render(); }; } };
+      /* rewards: first two duels of the week, one a day, and only for a real effort (3 right answers of 5) */
+      if (!App.preview && !T && !st.paid) { st.paid = 1; st.won = [0, 0]; [me, st.foe].forEach((p, i) => { const id = 'du.' + t + '.' + pair, F = Kid.of(p).F || {}; const wk = Object.keys(F).filter(x => x.startsWith('du.') && F[x].t >= App.weekStart()).length; if (!F[id] && wk < 2 && st.sc[i] >= 3) { st.won[i] = 5 + (w === i ? 3 : 0); Kid.giveTo(p, id, st.won[i]); } }); }
+      return { html: '<h1 style="text-align:center">' + (w < 0 ? 'تعادل رائع!' : 'الفائز: ' + esc(names[w]) + '!') + '</h1>' + board + '<p style="text-align:center">تصافحا، فكلاكما تعلّم اليوم.</p>' + ((st.won || []).some(x => x) ? '<p style="text-align:center">' + Art.plumeIcon(20) + ' ' + [0, 1].filter(i => st.won[i]).map(i => esc(names[i]) + ': <b>+' + st.won[i] + '</b>').join(' · ') + '</p>' : '') + '<div class="row" style="justify-content:center"><button class="btn" id="dag">مبارزة أخرى</button><a class="btn sec" href="#/today">اليوم</a></div>', mount() { Snd.fanfare(); confetti(120); $('#dag').onclick = () => { Fly.du = null; App.render(); }; } };
     }
     const { s, u } = QIDX[st.qs[st.i]];
     return { html: board + '<div class="card"><small class="muted">السؤال ' + (Math.floor(st.i / 2) + 1) + ' من 5 · دور <b>' + esc(names[st.i % 2]) + '</b> · ' + u.icon + ' ' + esc(u.title) + '</small><h2>' + md(s.q) + '</h2><div class="opts" id="dop">' + shuffle(s.o.map((x, i) => i)).map(i => '<button class="opt" data-i="' + i + '">' + md(s.o[i]) + '</button>').join('') + '</div><div id="fb"></div><button class="btn wide hide" id="dnx">' + (st.i === 9 ? 'النتيجة' : 'الدور التالي') + '</button></div>',
@@ -246,13 +235,15 @@ const Fly = {
     const ask = nw.slice().sort((a, b) => pain(b) - pain(a)).concat(fin.filter(id => !nw.includes(id)).slice(0, 5)).filter(id => C.ask[id]);
     return { days, sec, les: uniq(les.map(e => e.id)).length, tests, wk, cur, tip, S, D, xp: D.week, pday, psec, nw, hard: hard && pain(hard) >= 4 ? hard : null, ask };
   },
+  /* feathers of the last 7 days, for the coach */
+  money(pid) { const k = Kid.of(pid), from = now() - 7 * 864e5, sum = (o, f) => Object.values(o || {}).filter(x => x.t >= from).reduce((a, x) => a + (x[f] || 0), 0); const got = sum(k.F, 'n'), buys = Object.entries(k.B || {}).filter(([id, x]) => x.t >= from).map(([id]) => id.startsWith('sh.') ? 'درع' : (Shop.IDX[id] || {}).n).filter(Boolean), wish = Shop.IDX[(k.look || {}).wish]; return '<p style="margin:8px 0 0">🪶 الريش: معه <b>' + Fly.bal(k) + '</b>، وكسب هذا الأسبوع <b>' + got + '</b>' + (buys.length ? '، واشترى: ' + buys.map(esc).join('، ') : '') + (wish && !Shop.owns(k, wish.key) ? ' · يدّخر لشراء «' + esc(wish.n) + '»' : '') + '</p>'; },
   askBox(id, R) { const n = (Fly.askN[id] || 0) % R.ask.length, x = C.ask[R.ask[n]]; return '<b>🗣️ اسأله وجهاً لوجه:</b><p style="margin:4px 0;font-size:1.06em">' + md(x[0]) + '</p><small class="muted">من درس «' + esc(CoachUI.lessonTitle(R.ask[n])) + '»</small><details><summary>ما الجواب الجيد؟</summary><p style="margin:4px 0">' + md(x[1]) + '</p></details>' + (R.ask.length > 1 ? '<button class="btn sm sec" data-ask="' + id + '">سؤال آخر</button>' : ''); },
   askN: {},
   coachTab() {
     const ps = Prof.list(); const c = Coach.get(); const off = Fly.paused();
     let h = ''; ps.forEach(p => {
       const R = Fly.report(p.id); h += '<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="width:74px">' + Art.eagle(R.days ? 'idle' : 'sleep', 2, false, App.lookOf(Kid.of(p.id), false)) + '</div><div style="flex:1"><h3 style="margin:0">' + esc(p.name) + '</h3><small class="muted">' + (R.cur ? 'الآن في: ' + esc(R.cur.title) : 'أنهى الوحدات') + ' · مستوى الطيران ' + R.S.lvl + ' (' + Fly.LAYERS[R.S.layer].n + ')</small></div></div><div class="kpi" style="margin-top:8px"><div><b>' + R.days + '/7</b>أيام تعلّم</div><div><b>' + Math.round(R.sec / 60) + '</b>دقيقة</div><div><b>' + R.les + '</b>دروس</div><div><b>' + R.xp + '</b>XP هذا الأسبوع</div></div>' +
-        (R.tests.length ? '<p style="margin:8px 0 0">📝 الاختبارات: ' + R.tests.map(t => esc(CoachUI.unitTitle(t.id)) + ' <span class="pill ' + (t.ok ? 'ok' : 'bad') + '">' + t.sc + '%</span>').join(' ') + '</p>' : '') + (R.pday || R.psec ? '<p style="margin:8px 0 0">📈 الأسبوع الذي قبله: ' + R.pday + '/7 أيام، ' + Math.round(R.psec / 60) + ' دقيقة</p>' : '') + (R.nw.length ? '<p style="margin:8px 0 0">✅ أنهى: ' + R.nw.map(x => '«' + esc(CoachUI.lessonTitle(x)) + '»').join('، ') + '</p>' : '') + (R.hard ? '<p style="margin:8px 0 0">⛰️ أصعب درس عليه: <b>' + esc(CoachUI.lessonTitle(R.hard)) + '</b></p>' : '') + (R.wk.length ? '<p style="margin:8px 0 0">🧩 تعثّر في: <b>' + R.wk.map(esc).join('، ') + '</b></p>' : '') + (R.ask.length ? '<div class="askbox" id="ask-' + p.id + '">' + Fly.askBox(p.id, R) + '</div>' : '') + '<p style="margin:8px 0 0">💡 ' + esc(R.tip) + '</p></div>';
+        (R.tests.length ? '<p style="margin:8px 0 0">📝 الاختبارات: ' + R.tests.map(t => esc(CoachUI.unitTitle(t.id)) + ' <span class="pill ' + (t.ok ? 'ok' : 'bad') + '">' + t.sc + '%</span>').join(' ') + '</p>' : '') + (R.pday || R.psec ? '<p style="margin:8px 0 0">📈 الأسبوع الذي قبله: ' + R.pday + '/7 أيام، ' + Math.round(R.psec / 60) + ' دقيقة</p>' : '') + (R.nw.length ? '<p style="margin:8px 0 0">✅ أنهى: ' + R.nw.map(x => '«' + esc(CoachUI.lessonTitle(x)) + '»').join('، ') + '</p>' : '') + (R.hard ? '<p style="margin:8px 0 0">⛰️ أصعب درس عليه: <b>' + esc(CoachUI.lessonTitle(R.hard)) + '</b></p>' : '') + (R.wk.length ? '<p style="margin:8px 0 0">🧩 تعثّر في: <b>' + R.wk.map(esc).join('، ') + '</b></p>' : '') + Fly.money(p.id) + (R.ask.length ? '<div class="askbox" id="ask-' + p.id + '">' + Fly.askBox(p.id, R) + '</div>' : '') + '<p style="margin:8px 0 0">💡 ' + esc(R.tip) + '</p></div>';
     });
     if (!ps.length) h += '<div class="card">لا يوجد لاعبون بعد.</div>';
     else h = '<div class="row" style="justify-content:space-between"><h2 style="margin:6px 0">آخر 7 أيام</h2><button class="btn sm sec" id="rpc">📋 انسخ الملخّص</button></div>' + h;
