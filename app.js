@@ -68,7 +68,7 @@ const MEDALS = {
   review50: { n: 'ذاكرة الفيل', ic: '🐘', d: 'gen', how: '50 إجابة صحيحة في المراجعة' },
   streak14: { n: 'أسبوعان من النار', ic: '☄️', d: 'gen', how: '14 يوماً متتالياً' },
   typer40: { n: 'إعصار الكيبورد', ic: '🌪️', d: 'gen', how: 'اكتب 40 كلمة في الدقيقة' },
-  weekly5: { n: 'صائد التحديات', ic: '🏹', d: 'gen', how: 'أجب عن 5 تحديات أسبوعية' },
+  weekly5: { n: 'صائد التحديات', ic: '🏹', d: 'gen', how: 'أنجز تحديات الأسبوع كلها 5 مرات' },
   crowns3: { n: 'الملك المتوّج', ic: '🤴', d: 'team', how: 'كن بطل الأسبوع 3 مرات' },
   win2: { n: 'لا يُوقف', ic: '🚀', d: 'team', how: 'فُز بأسبوعين متتاليين' },
   goals5: { n: 'روح الفريق', ic: '🤝', d: 'team', how: 'حقّقوا الهدف المشترك 5 مرات' },
@@ -187,20 +187,21 @@ const App = {
   /* family league: weekly XP per player, shared-goal bonus and crowns */
   league() {
     const wk = t => App.weekStart(t), cur = wk(now()), c = App.lgC; if (c && !App.lgDemo && c.cur === cur && c.today === dayKey() && Date.now() - c.at < 4000) return c;
-    const ps = Prof.comp(); const goal = (Coach.get().goal && Coach.get().goal.n) || 400;
+    const ps = Prof.comp();
     const weeks = {}; // weekStart -> {pid: xp}
     ps.forEach(p => App.xpItems(Kid.of(p.id)).it.forEach(([t, x]) => { const w = wk(t); weeks[w] = weeks[w] || {}; weeks[w][p.id] = (weeks[w][p.id] || 0) + x; }));
-    const bonus = {}, crowns = {};
+    const bonus = {}, crowns = {}, won = {}, T = Week.team(ps, cur, weeks), goal = T.goal, share = T.share;
     /* the best of a finished week; equal points share the crown */
     const top = W => { const m = Math.max(0, ...Object.values(W || {})); return ps.length > 1 && m > 0 ? ps.filter(p => W[p.id] === m).map(p => p.id) : []; };
     Object.keys(weeks).map(Number).sort().forEach(w => {
       const W = weeks[w]; const sum = Object.values(W).reduce((a, b) => a + b, 0);
-      if (ps.length > 1 && sum >= goal) ps.forEach(p => { if ((W[p.id] || 0) >= App.SHARE) bonus[p.id] = (bonus[p.id] || 0) + 30; });
+      won[w] = ps.length > 1 && (sum >= (w === cur ? goal : Week.team(ps, w, weeks).goal) || ps.some(p => Week.paid(p.id, w)));
+      if (won[w]) ps.forEach(p => { if ((W[p.id] || 0) >= App.SHARE) bonus[p.id] = (bonus[p.id] || 0) + 30; });
       if (w < cur) top(W).forEach(id => { crowns[id] = (crowns[id] || 0) + 1; });
     });
     const pd = new Date(cur); pd.setDate(pd.getDate() - 7); const kings = top(weeks[pd.getTime()]);
     const thisWeek = weeks[cur] || {}; const sumNow = Object.values(thisWeek).reduce((a, b) => a + b, 0);
-    const out = { ps, goal, weeks, cur, thisWeek, sumNow, bonus, crowns, kings, top, today: dayKey(), at: Date.now() }; if (!App.lgDemo) App.lgC = out; return out;
+    const out = { ps, goal, share, won, weeks, cur, thisWeek, sumNow, bonus, crowns, kings, top, today: dayKey(), at: Date.now() }; if (!App.lgDemo) App.lgC = out; return out;
   },
   SHARE: 40, /* points a player must bring himself to share the team rewards */
   /* the king's costume belongs to last week's winner, for this week only */
@@ -266,7 +267,7 @@ const App = {
       const pid = Kid.pid();
       if (Prof.comp().length > 1 && Prof.comp().some(x => x.id === pid)) {
         const lg = App.league(); let goals = 0, run = 0, best = 0;
-        Object.keys(lg.weeks).map(Number).sort().forEach(w => { const W = lg.weeks[w]; const sum = Object.values(W).reduce((a, b) => a + b, 0); if (sum >= lg.goal && (W[pid] || 0) >= App.SHARE) goals++; if (w < lg.cur) { const win = lg.top(W).includes(pid); run = win ? run + 1 : 0; best = Math.max(best, run); } });
+        Object.keys(lg.weeks).map(Number).sort().forEach(w => { const W = lg.weeks[w]; if (lg.won[w] && (W[pid] || 0) >= App.SHARE) goals++; if (w < lg.cur) { const win = lg.top(W).includes(pid); run = win ? run + 1 : 0; best = Math.max(best, run); } });
         if (goals >= 5) give('goals5'); if (best >= 2) give('win2');
       }
       const tracks = {}; C.ctf.forEach(c => { tracks[c.track] = tracks[c.track] || [0, 0]; tracks[c.track][1]++; if (k.C[c.id] && k.C[c.id].d) tracks[c.track][0]++; });
@@ -745,7 +746,7 @@ const Views = {
     ];
     tasks.forEach(t => { h += '<a class="task ' + (tk[t[0]] ? 'done' : '') + '" href="' + t[4] + '"><div class="ck">' + (tk[t[0]] ? '✓' : t[1]) + '</div><div style="flex:1"><b>' + t[2] + '</b><br><small class="muted">' + esc(t[3]) + '</small></div>' + ic('back', 20) + '</a>'; });
     { const dn = S.today.tasks, got = (k.F || {})['d.' + dayKey()]; h += '<div class="chest' + (dn === 3 ? ' open' : '') + '"><div class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < dn ? 'on' : '') + '"></i>').join('') + '</div><span>' + (dn === 3 ? 'صندوق اليوم مفتوح: +' + (got ? got.n : 5 + S.layer) + ' ريشات' : 'صندوق اليوم: ' + (5 + S.layer) + ' ريشات بعد ' + cnt(3 - dn, ['مهمة واحدة', 'مهمتين', 'مهام', 'مهمة'])) + '</span>' + Art.plumeIcon(26) + '</div>'; }
-    h += '</div><div>' + Cert.fresh(D) + Tour.first(D) + Shop.goal(pid) + Duo.card(pid) + Fly.questsHtml(pid) + Fly.bossCard(pid);
+    h += '</div><div>' + Cert.fresh(D) + Tour.first(D) + Shop.goal(pid) + Duo.card(pid) + Fly.questsHtml(pid) + Week.card(pid) + Fly.bossCard(pid);
     h += '<div class="grid2"><a class="btn sec" href="#/mistakes">📓 دفتر الأخطاء</a>' + (Prof.comp().length > 1 && Prof.comp().some(p => p.id === pid) ? '<a class="btn sec" href="#/duel">⚔️ مبارزة مع أخي</a>' : '') + '</div>';
     // streak days
     h += '<div class="card"><h3 style="text-align:center;margin-top:0">🔥 سلسلتك: ' + (D.streak ? cnt(D.streak, F_DAY) : 'تبدأ اليوم!') + '</h3><div class="streak">';
@@ -754,7 +755,7 @@ const Views = {
     const c = Coach.get();
     if (c.wk && c.wk.title && Coach.fresh(c.wk) && (!c.wk.to || c.wk.to === '*' || c.wk.to === Kid.pid())) {
       const w = k.W[c.wk.id];
-      h += '<div class="card" style="border-color:var(--gold)"><h3 style="margin-top:0">🏆 تحدّي الأسبوع من أخيك</h3><b>' + esc(c.wk.title) + '</b><p style="white-space:pre-wrap">' + esc(c.wk.body || '') + '</p>' + (w ? '<p class="pill ok">✅ أرسلت إجابتك</p>' : '<a class="btn gold" href="#/weekly">حلّ التحدي</a>') + '</div>';
+      h += '<div class="card" style="border-color:var(--gold)"><h3 style="margin-top:0">💌 تحدٍّ خاص من أخيك</h3><b>' + esc(c.wk.title) + '</b><p style="white-space:pre-wrap">' + esc(c.wk.body || '') + '</p>' + (w ? '<p class="pill ok">✅ أرسلت إجابتك</p>' : '<a class="btn gold" href="#/weekly">حلّ التحدي</a>') + '</div>';
     }
     const msgs = Object.entries(c.msgs || {}).filter(([id, m]) => m.t >= (k.z || 0) && (!m.to || m.to === '*' || m.to === Kid.pid())).sort((a, b) => b[1].t - a[1].t).slice(0, 5);
     if (msgs.length) h += '<div class="sec-h"><h2>رسائل أخيك الكبير</h2></div>' + msgs.map(([id, m]) => '<div class="card" style="padding:10px 14px"><small class="muted">' + fmtDay(dayKey(m.t)) + '</small><p style="margin:0;white-space:pre-wrap">' + esc(m.x) + '</p></div>').join('');

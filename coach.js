@@ -145,7 +145,7 @@ const CoachUI = {
         else if (e.k === 'typing') { what = '⚡ إحماء الأصابع'; det = e.wpm + ' كلمة/دقيقة'; }
         else if (e.k === 'drill') { const x = Drill.one(e.id); what = '📩 رسالة مفاجئة: ' + esc(x ? x.from : e.id); det = '<span class="pill ' + (e.r === 'ok' ? 'ok">أحسن التصرّف' : e.r === 'mid' ? 'warn">آمن' : 'bad">انخدع') + '</span>'; }
         else if (e.k === 'duo') { const x = Duo.one(e.id); what = '🤝 حلّ نصفه في: ' + esc(x ? x.title : e.id); }
-        else if (e.k === 'weekly') { what = '🏆 أجاب عن تحدّي الأسبوع'; }
+        else if (e.k === 'weekly') { what = String(e.id).startsWith('a.') ? '🏆 أنجز تحديات الأسبوع الثلاثة' : '💌 أجاب عن تحدّيك الخاص'; }
         else what = esc(e.k);
         h += '<tr><td class="mono" style="white-space:nowrap">' + fmtTime(e.t) + '</td><td>' + what + '</td><td>' + det + '</td></tr>';
       });
@@ -206,8 +206,8 @@ const CoachUI = {
     let h = '<div class="card"><h3 style="margin-top:0">💬 رسالة تشجيع</h3><p class="muted">تظهر كنافذة عندما يفتح التطبيق.</p><textarea class="inp" id="cmx" rows="3" placeholder="مثلاً: فخور بك يا بطل! أكمل هكذا 💪"></textarea><div class="row" style="margin-top:8px"><span>إلى:</span>' + tgt('cmto') + '<button class="btn" id="cms">أرسل</button></div></div>';
     const ms = Object.entries(c.msgs || {}).sort((a, b) => b[1].t - a[1].t);
     if (ms.length) h += '<table class="t"><tbody>' + ms.slice(0, 15).map(([id, m]) => { const rcpt = (m.to && m.to !== '*' ? [Prof.one(m.to) && Object.assign({ id: m.to }, Prof.one(m.to))].filter(Boolean) : ps); return '<tr><td class="mono" style="white-space:nowrap">' + fmtDay(dayKey(m.t)) + '<br><small>إلى: ' + esc(nm(m.to)) + '</small></td><td style="white-space:pre-wrap">' + esc(m.x) + '</td><td>' + rcpt.map(p => '<span class="pill ' + (Kid.of(p.id).MR[id] ? 'ok' : '') + '">' + esc(p.name) + (Kid.of(p.id).MR[id] ? ' ✓' : '') + '</span>').join(' ') + '</td></tr>'; }).join('') + '</tbody></table>';
-    h += '<div class="card"><h3 style="margin-top:0">🏆 تحدّي الأسبوع</h3><p class="muted">اكتب تحدياً خاصاً، مثل: «اكتب برنامج Python يطبع جدول الضرب للرقم 7» أو «اشرح لي بصوتك كيف يعمل DNS».</p><input class="inp" id="cwt" placeholder="العنوان" value="' + esc(c.wk ? c.wk.title : '') + '"><textarea class="inp" id="cwb" rows="4" style="margin-top:8px" placeholder="التفاصيل">' + esc(c.wk ? c.wk.body : '') + '</textarea><div class="row" style="margin-top:8px"><span>إلى:</span>' + tgt('cwto') + '<button class="btn gold" id="cwn">نشر كتحدٍّ جديد</button>' + (c.wk && c.wk.title ? '<button class="btn sec" id="cwx">إخفاء التحدي</button>' : '') + '</div></div>';
-    const hist = Object.values(c.wkh || {}).sort((a, b) => b.u - a.u);
+    h += '<div class="card"><h3 style="margin-top:0">💌 تحدٍّ خاص منك (اختياري)</h3><p class="muted">تحديات الأسبوع تعمل وحدها. وإن أحببت أن تضيف شيئاً من عندك فاكتبه هنا، مثل: «اكتب برنامج Python يطبع جدول الضرب للرقم 7» أو «اشرح لي بصوتك كيف يعمل DNS».</p><input class="inp" id="cwt" placeholder="العنوان" value="' + esc(c.wk ? c.wk.title : '') + '"><textarea class="inp" id="cwb" rows="4" style="margin-top:8px" placeholder="التفاصيل">' + esc(c.wk ? c.wk.body : '') + '</textarea><div class="row" style="margin-top:8px"><span>إلى:</span>' + tgt('cwto') + '<button class="btn gold" id="cwn">نشر كتحدٍّ جديد</button>' + (c.wk && c.wk.title ? '<button class="btn sec" id="cwx">إخفاء التحدي</button>' : '') + '</div></div>';
+    const hist = Object.values(c.wkh || {}).filter(Coach.fresh).sort((a, b) => b.u - a.u);
     if (hist.length) h += '<div class="sec-h"><h2>الإجابات</h2></div>' + hist.slice(0, 10).map(w => '<div class="card"><b>' + esc(w.title) + '</b> <small class="muted">' + fmtDay(dayKey(w.u)) + ' · إلى: ' + esc(nm(w.to)) + '</small>' + ps.filter(p => !w.to || w.to === '*' || w.to === p.id).map(p => { const a = Kid.of(p.id).W[w.id]; return '<p style="white-space:pre-wrap;margin:6px 0"><b>' + esc(p.name) + ':</b> ' + (a ? '✅ ' + esc(a.ans) : '<span class="muted">لم يجب بعد</span>') + '</p>'; }).join('') + '</div>').join('');
     return h;
   },
@@ -218,11 +218,11 @@ const CoachUI = {
   },
 
   t_ply() {
-    const ps = Prof.list(); const c = Coach.get(); const goal = (c.goal && c.goal.n) || 400;
+    const ps = Prof.list();
     let h = '<div class="card"><h3 style="margin-top:0">🧒 اللاعبون</h3><p class="muted">كل لاعب له اسم وكلمة مرور بسيطة. تُحفظ كلمة المرور في قاعدة البيانات <b>مشفّرة كبصمة (Hash)</b>، ولا يمكن لأحد قراءتها، ولا تظهر في كود الموقع.</p><p class="muted">زر <b>🏆 في المنافسة / 📚 خارج المنافسة</b>: لمن يريد التعلّم فقط (مثل أحد الوالدين). يتعلّم كل شيء وتتابع تقدّمه هنا، لكن نقاطه لا تدخل لوحة الأبطال ولا الهدف المشترك ولا التاج.</p>' +
-      (ps.length ? '<table class="t"><tbody>' + ps.map(p => { const D = App.derive(p.id); return '<tr><td>' + Art.eagle('happy', D.rank, false, App.lookOf(Kid.of(p.id), false)).replace('class="eagle"', 'class="eagle" style="width:44px;vertical-align:middle"') + ' <b>' + esc(p.name) + '</b><br><small class="muted">' + esc(RANKS[D.rank].n) + ' · <bdi>' + D.xp + ' XP</bdi></small></td><td><button class="btn sm ' + (p.nc ? 'gold' : 'sec') + '" data-nc="' + p.id + '">' + (p.nc ? '📚 خارج المنافسة' : '🏆 في المنافسة') + '</button> <button class="btn sm sec" data-teach="' + p.id + '">🧑‍🏫 علّم أخاه</button> <button class="btn sm sec" data-ren="' + p.id + '">تغيير الاسم</button> <button class="btn sm sec" data-pw="' + p.id + '">كلمة مرور جديدة</button> <button class="btn sm bad" data-del="' + p.id + '">حذف</button>' + (Kid.archive(p.id) ? ' <button class="btn sm sec" data-arc="' + p.id + '">🗄️ تقدّمه السابق</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>لا يوجد لاعبون بعد.</p>') +
+      (ps.length ? '<table class="t"><tbody>' + ps.map(p => { const D = App.derive(p.id); return '<tr><td>' + Art.eagle('happy', D.rank, false, App.lookOf(Kid.of(p.id), false)).replace('class="eagle"', 'class="eagle" style="width:44px;vertical-align:middle"') + ' <b>' + esc(p.name) + '</b><br><small class="muted">' + esc(RANKS[D.rank].n) + ' · <bdi>' + D.xp + ' XP</bdi></small></td><td><button class="btn sm ' + (p.nc ? 'gold' : 'sec') + '" data-nc="' + p.id + '">' + (p.nc ? '📚 خارج المنافسة' : '🏆 في المنافسة') + '</button> <button class="btn sm sec" data-teach="' + p.id + '">🧑‍🏫 علّم أخاه</button> <button class="btn sm sec" data-ren="' + p.id + '">تغيير الاسم</button> <button class="btn sm sec" data-pw="' + p.id + '">كلمة مرور جديدة</button> <button class="btn sm bad" data-del="' + p.id + '">حذف</button>' + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>لا يوجد لاعبون بعد.</p>') +
       (Prof.freeId() && ps.length < 4 ? '<button class="btn" id="cadd" style="margin-top:8px">＋ إضافة لاعب</button>' : '') + '</div>';
-    h += '<div class="card"><h3 style="margin-top:0">🤝 هدف الإخوة المشترك (أسبوعياً)</h3><p class="muted">إذا جمعوا معاً هذا العدد من النقاط في الأسبوع، يحصل كل من شارك بـ 40 نقطة أو أكثر على +30 XP. يشجّعهم على التعاون لا التنافس فقط.</p><div class="row"><input class="inp mono" id="cgoal" type="number" min="100" step="50" value="' + goal + '" style="width:140px"><button class="btn sec" id="cgs">حفظ</button>' + (ps.length > 1 ? '<a class="btn sec" href="#/league" id="clg">🏆 لوحة الأبطال</a>' : '') + '</div></div>';
+    h += Week.coach();
     return h;
   },
   m_ply() {
@@ -231,12 +231,6 @@ const CoachUI = {
     $$('[data-teach]').forEach(b => b.onclick = () => { const id = b.dataset.teach, k = Kid.of(id), t = 'te.' + dayKey(); if (k.F[t]) { toast('كافأته اليوم من قبل'); return; } Kid.mergeInto(id, Object.assign(emptyKid(), { g: k.g || 0, M: { teacher: now() } })); Kid.giveTo(id, t, 15); toast('🧑‍🏫 وصلته 15 ريشة وميدالية المعلّم'); });
     $$('[data-ren]').forEach(b => b.onclick = () => ask('تغيير الاسم', [{ ph: 'الاسم الجديد' }], async v => { if (!v[0]) return 'اكتب اسماً'; Prof.set(b.dataset.ren, { name: v[0] }); const k = Kid.of(b.dataset.ren); k.name = v[0]; k.nameU = now(); Kid.mergeInto(b.dataset.ren, k); Sync.schedule(); }));
     $$('[data-pw]').forEach(b => b.onclick = () => ask('كلمة مرور جديدة لـ' + esc(Prof.one(b.dataset.pw).name), [{ ph: 'كلمة المرور الجديدة', pw: 1 }, { ph: 'أعد كتابتها', pw: 1 }], async v => { if (v[0].length < 4) return '4 أحرف على الأقل'; if (v[0] !== v[1]) return 'غير متطابقتين'; await Prof.setPw(b.dataset.pw, v[0]); }));
-    /* the season before: look at it, or bring it back */
-    $$('[data-arc]').forEach(b => b.onclick = () => {
-      const id = b.dataset.arc, a = Kid.archive(id), k = a.kid, L = Object.values(k.L || {}).filter(l => l.d).length;
-      const m = modal('<h2>🗄️ تقدّم «' + esc(App.pname(id)) + '» قبل البداية الجديدة</h2><p>كان عنده <b>' + cnt(L, ['درس واحد', 'درسان', 'دروس', 'درساً']) + '</b> و<b>' + Object.keys(k.M || {}).filter(x => MEDALS[x]).length + '</b> ميدالية. النسخة محفوظة على هذا الجهاز.</p><p>إن استعدتها حلّت <b>محل</b> تقدّمه الحالي على كل الأجهزة.</p><div class="row"><button class="btn bad" id="arok">استعد التقدّم السابق</button><button class="btn sec" data-close>إلغاء</button></div>');
-      $('#arok', m.el).onclick = () => { Kid.restore(id); m.close(); toast('عاد تقدّمه السابق ✅'); App.render(); };
-    });
     $$('[data-del]').forEach(b => b.onclick = () => {
       const id = b.dataset.del; const p = Prof.one(id); if (!p) return; const D = App.derive(id);
       const m = modal('<h2>حذف «' + esc(p.name) + '»؟</h2><p>سيُحذف الحساب <b>وكل تقدّمه</b> (<bdi>' + D.xp + ' XP</bdi>، ' + Object.keys(D.lessonsDone).length + ' درساً) من كل الأجهزة. <b>لا يمكن التراجع.</b></p><p class="muted">للتأكيد اكتب اسمه:</p><input class="inp" id="dlc" placeholder="' + esc(p.name) + '"><div class="row" style="margin-top:10px"><button class="btn bad" id="dlok">حذف نهائياً</button><button class="btn sec" data-close>إلغاء</button></div>');
@@ -251,7 +245,6 @@ const CoachUI = {
       };
     });
     const ad = $('#cadd'); if (ad) ad.onclick = () => ask('لاعب جديد', [{ ph: 'الاسم' }, { ph: 'كلمة المرور', pw: 1 }, { ph: 'أعد كتابتها', pw: 1 }], async v => { if (!v[0]) return 'اكتب اسماً'; if (Prof.list().some(p => p.name === v[0])) return 'الاسم موجود'; if (v[1].length < 4) return 'كلمة المرور: 4 أحرف على الأقل'; if (v[1] !== v[2]) return 'غير متطابقتين'; const id = await Prof.create(v[0], v[1]); if (!id) return 'لا يوجد مكان'; const k = Kid.of(id); k.name = v[0]; k.nameU = now(); Kid.mergeInto(id, k); Sync.schedule(); });
-    $('#cgs').onclick = () => { const n = Math.max(100, +$('#cgoal').value || 400); const c = Coach.get(); c.goal = { n, u: now() }; Coach.save(); toast('تم الحفظ ✅'); };
     const lg = $('#clg'); if (lg) lg.onclick = e => { e.preventDefault(); const ps = Prof.list(); App.startPreview(ps[0].id); App.go('league'); };
   },
 
@@ -264,7 +257,7 @@ const CoachUI = {
   },
   m_data() {
     $('#cexp').onclick = () => { const blob = new Blob([JSON.stringify({ app: 'oqab', v: SCHEMA, at: new Date().toISOString(), prof: Prof.get(), kids: Object.fromEntries(Object.keys(Prof.get().list).map(id => [id, Kid.of(id)])), coach: Coach.get() }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'oqab-backup-' + dayKey() + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('تم التنزيل ✅'); };
-    $('#cimp').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.app !== 'oqab') throw 0; if (j.prof) Prof.mergeIn(j.prof); let old = 0; if (j.kids) Object.keys(j.kids).forEach(id => { if ((j.kids[id].g || 0) < SEASON.g && j.kids[id].pledge) { old++; Kid.keep(id, j.kids[id]); } else Kid.mergeInto(id, j.kids[id]); }); if (j.kid) { const f = Prof.list()[0]; if (f) Kid.mergeInto(f.id, j.kid); } if (j.coach) Coach.mergeIn(j.coach); Coach.save(); Sync.schedule(); toast(old ? 'هذه نسخة من قبل البداية الجديدة. حفظتها في «اللاعبون ← تقدّمه السابق»' : 'تم الدمج ✅', 4000); App.render(); } catch (x) { toast('الملف غير صالح'); } };
+    $('#cimp').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.app !== 'oqab') throw 0; if (j.prof) Prof.mergeIn(j.prof); let old = 0; if (j.kids) Object.keys(j.kids).forEach(id => { if ((j.kids[id].g || 0) < SEASON.g && j.kids[id].pledge) old++; else Kid.mergeInto(id, j.kids[id]); }); if (j.kid) { const f = Prof.list()[0]; if (f) Kid.mergeInto(f.id, j.kid); } if (j.coach) Coach.mergeIn(j.coach); Coach.save(); Sync.schedule(); toast(old ? 'هذه نسخة من قبل البداية الجديدة، فلم يُضف منها أي تقدّم' : 'تم الدمج ✅', 4000); App.render(); } catch (x) { toast('الملف غير صالح'); } };
     $('#cnps').onclick = async () => { const p = $('#cnp').value.trim(); if (!/^\d{4,8}$/.test(p)) { toast('من 4 إلى 8 أرقام'); return; } await CoachUI.setPin(p); toast('تم تغيير الرمز ✅'); $('#cnp').value = ''; };
   }
 };

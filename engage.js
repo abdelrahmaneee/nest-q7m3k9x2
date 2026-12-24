@@ -112,7 +112,8 @@ const Fly = {
       const S = Fly.state(pid); if (S.today.tasks === 3) give('d.' + t, 5 + S.layer, 'أنجزت مهام اليوم الثلاث');
       for (let i = 1; i <= Fly.layerOf(S.peak); i++) give('L.' + i, 10 + i * 5, 'وصلت إلى ' + Fly.LAYERS[i].n, fresh);
       if (S.streak && S.streak % 7 === 0 && S.today.tasks >= 2) give('s.' + t, 10, S.streak + ' أيام متتالية');
-      const B = Fly.boss(pid); if (B.hp <= 0 && B.mine >= (B.team ? App.SHARE : 1)) give('b.' + B.week, 10, 'هزمتم «' + B.name + '»');
+      const B = Fly.boss(pid); if (B.hp <= 0 && B.mine >= (B.team ? App.SHARE : 1)) give('b.' + B.week, 10, (B.team ? 'هزمتم «' : 'هزمتَ «') + B.name + '»');
+      Week.settle(pid, give);
       if (got.length) { Snd.coin(); const n = got.reduce((a, x) => a + x[0], 0); toast(Art.plumeIcon(20) + ' <b>+' + n + '</b> · ' + esc(got.map(x => x[1]).slice(0, 2).join(' · ')), 3400); }
     } finally { Fly.busy = false; }
   },
@@ -121,13 +122,13 @@ const Fly = {
   /* ---------- weekly villain: the shared goal, drawn as a team fight ---------- */
   boss(pid) {
     const cur = App.weekStart(), week = dayKey(cur), idx = Math.round(cur / 6048e5) % 5; const comp = Prof.comp(), team = comp.length > 1 && comp.some(p => p.id === pid);
-    let sum, goal, mine; if (team) { const lg = App.league(); sum = lg.sumNow; goal = lg.goal; mine = lg.thisWeek[pid] || 0; } else { sum = App.xpItems(Kid.of(pid)).it.filter(x => x[0] >= cur).reduce((a, b) => a + b[1], 0); goal = 250; mine = sum; }
-    return { week, idx, team, sum, goal, mine, name: Art.VILLAINS[idx][0], d: Art.VILLAINS[idx][1], hp: Math.max(0, Math.round((1 - sum / goal) * 100)) };
+    let sum, goal, mine, share = 0, won = false; if (team) { const lg = App.league(); sum = lg.sumNow; goal = lg.goal; mine = lg.thisWeek[pid] || 0; share = lg.share[pid] || 0; won = !!lg.won[cur]; } else { sum = App.xpItems(Kid.of(pid)).it.filter(x => x[0] >= cur).reduce((a, b) => a + b[1], 0); goal = Week.solo(pid, cur); mine = sum; won = Week.paid(pid, cur); }
+    return { week, idx, team, sum, goal, mine, share, name: Art.VILLAINS[idx][0], d: Art.VILLAINS[idx][1], hp: won || sum >= goal ? 0 : Math.max(1, Math.round((1 - sum / goal) * 100)) };
   },
   bossCard(pid) {
     const B = Fly.boss(pid); const out = B.hp <= 0;
     return '<div class="card boss' + (out ? ' won' : '') + '"><div class="bimg">' + Art.villain(B.idx, B.hp) + '</div><div class="btx"><small class="muted">خصم هذا الأسبوع' + (B.team ? ' · تهزمونه معاً' : '') + '</small><h3>' + esc(B.name) + '</h3>' + (out ? '<p><b>هُزم!</b> ' + (B.team ? 'كل من شارك بـ ' + App.SHARE + ' نقطة أو أكثر حصل على +30 XP و 10 ريشات.' : 'حصلت على 10 ريشات.') + ' خصم جديد يأتي يوم السبت.</p>' : '<p>' + esc(B.d) + '. ' + (B.team ? 'اجمعوا معاً ' + B.goal + ' نقطة هذا الأسبوع لتهزموه، فيحصل كل من شارك بـ ' + App.SHARE + ' نقطة أو أكثر على +30 XP و 10 ريشات.' : 'اجمع ' + B.goal + ' نقطة هذا الأسبوع لتهزمه وتربح 10 ريشات.') + '</p>') +
-      '<div class="hp" role="img" aria-label="قوة الخصم ' + B.hp + ' بالمئة"><i style="width:' + B.hp + '%"></i></div><small class="muted"><bdi>' + Math.min(B.sum, B.goal) + ' / ' + B.goal + '</bdi> نقطة' + (B.team ? ' · نصيبك <bdi>' + B.mine + '</bdi>' : '') + '</small></div></div>';
+      '<div class="hp" role="img" aria-label="قوة الخصم ' + B.hp + ' بالمئة"><i style="width:' + B.hp + '%"></i></div><small class="muted"><bdi>' + (out ? B.goal : Math.min(B.sum, B.goal)) + ' / ' + B.goal + '</bdi> نقطة' + (B.team ? ' · جمعتَ أنت <bdi>' + B.mine + '</bdi>' + (B.share ? ' من نصيبك <bdi>' + B.share + '</bdi>' : '') : '') + '</small></div></div>';
   },
 
   /* ---------- the flight card ---------- */

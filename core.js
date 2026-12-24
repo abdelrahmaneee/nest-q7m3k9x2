@@ -82,7 +82,7 @@ const SCHEMA = 2;
 const PIDS = ['k1', 'k2', 'k3', 'k4'];
 
 /* a new season: every account keeps its name and password, and its progress starts from zero.
-   Generations below SEASON.g belong to the season before; the old progress is kept in an archive on each device (coach panel → players). */
+   Generations below SEASON.g belong to the season before and are deleted for good, on the device and in the cloud. */
 const SEASON = { g: 1000, at: 1798124385000 };
 function emptyKid() { return { v: SCHEMA, g: SEASON.g, z: 0, CS: {}, name: '', nameU: 0, pledge: 0, L: {}, T: {}, C: {}, M: {}, G: {}, R: {}, D: {}, E: {}, W: {}, MR: {}, X: {}, HQ: {}, ER: {}, F: {}, B: {}, DR: {}, DU: {}, look: null }; }
 function emptyCoach() { return { v: SCHEMA, pin: null, U: {}, msgs: {}, wk: null, wkh: {}, ctfU: {}, goal: null, HA: {}, vac: {}, ex: {}, dq: {} }; }
@@ -118,10 +118,20 @@ const same = (a, b) => canon(a) === canon(b);
 const lww = (x, y) => (!x ? y : !y ? x : ((y.u || 0) !== (x.u || 0) ? ((y.u || 0) > (x.u || 0) ? y : x) : (canon(y) > canon(x) ? y : x)));
 function seasonKid(id, k) {
   if (!k || (k.g || 0) >= SEASON.g || !/^k\w$/.test(id)) return k;
-  if (k.pledge) archiveKid(id, k);
   const e = emptyKid(); e.g = SEASON.g; e.z = SEASON.at; e.name = k.name || ''; e.nameU = k.nameU || 0; return e;
 }
-function archiveKid(id, k) { const done = x => Object.values((x && x.L) || {}).filter(l => l.d).length * 1000 + Object.keys((x && x.E) || {}).length, old = LS.get(K_ARC + '_' + id, null); if (!old || done(k) > done(old.kid)) LS.set(K_ARC + '_' + id, { at: Date.now(), kid: k }); }
+/* nothing from before the season stays on the device: old progress, daily copies and the archive that earlier versions kept */
+function forgetPast() {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(K_ARC)) { localStorage.removeItem(key); continue; }
+      if (key.startsWith(K_BAK + '_k')) { const b = LS.get(key, null); if (!b || !b.kid || (b.kid.g || 0) < SEASON.g) localStorage.removeItem(key); continue; }
+      if (key === K_KID) { localStorage.removeItem(key); continue; }
+      const m = key.match(/^oqab_kid_(k\d)$/); if (m) { const k = LS.get(key, null); if (k && (k.g || 0) < SEASON.g) LS.set(key, seasonKid(m[1], migrateKid(k))); }
+    }
+  } catch (e) { }
+}
+forgetPast();
 function mergeKid(a, b) {
   a = migrateKid(a || emptyKid()); b = migrateKid(b || emptyKid());
   /* a deleted player bumps the generation: the newer generation replaces the old progress completely */
@@ -225,10 +235,6 @@ const Kid = (() => {
     mergeInto(id, x) { const cur = of(id); const m = mergeKid(cur, seasonKid(id, migrateKid(x))); const ch = !same(m, cur); cache[id] = m; if (id === pid) s = m; persist(id); if (ch) ls.forEach(f => f()); return ch; },
     mergeIn(x) { return pid ? Kid.mergeInto(pid, x) : false; },
     reset(id) { const old = of(id); const e = emptyKid(); e.g = (old.g || 0) + 1; e.z = now(); cache[id] = e; if (id === pid) { s = e; } persist(id); ls.forEach(f => f()); Sync.schedule(); },
-    /* the season before: bring one player's archived progress back (replaces what he has now, on every device) */
-    archive: id => LS.get(K_ARC + '_' + id, null),
-    keep(id, k) { if (k && k.pledge) archiveKid(id, k); },
-    restore(id) { const a = Kid.archive(id); if (!a) return false; const k = migrateKid(JSON.parse(JSON.stringify(a.kid))), cur = of(id); k.g = Math.max(SEASON.g, cur.g || 0) + 1; k.z = 0; k.name = cur.name || k.name; k.nameU = cur.nameU || k.nameU; cache[id] = k; if (id === pid) s = k; persist(id); ls.forEach(f => f()); Sync.schedule(); return true; },
     idOf: k => PIDS.concat('kt').find(id => cache[id] === k) || null,
     celebrated(id) { if (!live()) return; s.CS = s.CS || {}; if (!s.CS[id]) { s.CS[id] = now(); save(); } },
     on(f) { ls.push(f); },
@@ -339,7 +345,17 @@ const Sync = (() => {
     for (const k in remote) delete remote[k];
     if (!Dev.get().fam) { state = 'local'; paint(); return; }
     if (!window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey) { fail(); return; } // no cloud configured: device-only mode
-    try { await api.init(window.FIREBASE_CONFIG); sub('coach'); sub('p'); watchKids(); } catch (e) { fail(); }
+    try { await api.init(window.FIREBASE_CONFIG); sub('coach'); sub('p'); watchKids(); } catch (e) { fail(); return; }
+    forgetCloud(Dev.get().fam);
+  }
+  /* old progress left in the cloud (the first version's single document, or a player nobody opens any more) is overwritten once */
+  async function forgetCloud(fam) {
+    const mark = fam + '|' + SEASON.g; if (App.preview || Dev.get().clean === mark) return;
+    try {
+      const d = await api.getDocs(fam, ['kid'].concat(PIDS)) || {}, old = k => k && (k.g || 0) < SEASON.g && (k.pledge || Object.keys(k.L || {}).length);
+      for (const n in d) if (old(d[n]) && Dev.get().fam === fam) await api.saveDoc(fam, n, n === 'kid' ? emptyKid() : seasonKid(n, migrateKid(d[n])));
+      Dev.set('clean', mark);
+    } catch (e) { }
   }
   function schedule(slow) { slow = typeof slow === 'number' ? slow : 0; if (!api || !Dev.get().fam || App.preview) return; if (slow > 0 && t) return; clearTimeout(t); t = setTimeout(() => { t = 0; push(); }, slow > 0 ? slow : 2500); }
   async function push() {
